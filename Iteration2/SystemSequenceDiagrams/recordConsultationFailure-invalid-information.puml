@@ -1,0 +1,9 @@
+@startuml
+title Record Consultation failure scenario (invalid consultation information)
+participant "Medical Professional" as MP
+participant "Appointment Tracking System" as ATS
+
+MP -> ATS : recordConsultation(appointmentId, observations, diagnosis, treatments, followUp)
+ATS --> MP : showError("Required consultation information is missing")
+ATS --> MP : requestCorrection()
+@enduml

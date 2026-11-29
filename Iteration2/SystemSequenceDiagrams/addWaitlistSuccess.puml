@@ -1,0 +1,8 @@
+@startuml
+title Add to waitlist success scenario
+participant "Administrative Staff" as AS
+participant "Appointment Tracking System" as ATS
+
+AS -> ATS : addToWaitlist(patientId, professionalId, specialtyId, dateFrom, dateTo)
+ATS --> AS : showWaitlistConfirmation(waitlistEntryId)
+@enduml

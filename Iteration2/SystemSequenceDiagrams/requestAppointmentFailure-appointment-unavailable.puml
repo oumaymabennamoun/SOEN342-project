@@ -1,0 +1,10 @@
+@startuml
+title Request / book appointment failure scenario (no available appointments)
+participant "Patient / Administrative Staff" as A
+participant "Appointment Tracking System" as ATS
+
+A -> ATS : requestAppointment(patientId, professionalId, preferredTime, reason)
+ATS --> A : showError("No available appointments")
+ATS --> A : suggestAlternativeSlots(alternatives)
+ATS --> A : offerWaitlist()
+@enduml
