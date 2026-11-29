@@ -1,0 +1,607 @@
+@startuml Iteration3_ClassDiagram
+skinparam classAttributeIconSize 0
+skinparam linetype ortho
+skinparam shadowing false
+skinparam nodesep 60
+skinparam ranksep 70
+skinparam packageStyle rectangle
+skinparam package {
+  BorderColor #2E7D32
+  FontColor #2E7D32
+}
+hide empty members
+
+legend left
+  |= Color |= Meaning |
+  |<#D4F1D4>| NEW in Iteration III |
+  |<#FFF2B3>| MODIFIED in Iteration III |
+  |<#FFFFFF>| Unchanged |
+endlegend
+
+class Terminal{
+  + run()
+  - showAvailableSlots(slots : List<AvailabilitySlot>)
+  - showSlotSelected(slotId : int)
+  - showAppointmentConfirmation(appointmentId : int, details : String)
+  - showSavedConfirmation(consultationId : int)
+  - showReferralConfirmation(referralId : int)
+  - showError(message : String)
+  - requestNewSlot()
+  - requestCorrection()
+  - suggestAlternativeSlots(alternatives : List<AvailabilitySlot>)
+  - offerWaitlist()
+  - showWaitlistConfirmation(waitlistEntryId : int)
+  - showUpdatedWaitlist(entryId : int, newPriority : int)
+  - showCancellationConfirmation(appointmentId : int)
+  - showEligibleWaitlistedPatients(eligiblePatients : List<WaitlistEntry>)
+  - showNextEligiblePatient(candidate : WaitlistEntry)
+  - showAppointmentClosed(appointmentId : int)
+  - requestExportCriteria() : ExportCriteria
+  - showExportConfirmation(filePath : String, count : int)
+}
+
+' =====================  CONTROLLERS  =====================
+class AppointmentController <<controller>> #FFF2B3 {
+  - selectedProfessional : MedicalProfessional
+  - selectedSlot : AvailabilitySlot
+  + requestAppointment(patientId : int, professionalId : int, preferredTime : DateTime, reason : String) : List<AvailabilitySlot>
+  + requestAlternatives(professionalId : int, preferredTime : DateTime) : List<AvailabilitySlot>
+  + selectSlot(slotId : int) : boolean
+  + confirmAppointment(patientId : int, professionalId : int, slotId : int, reason : String, referralId : int [0..1]) : int
+  + closeAppointment(appointmentId : int, additionalNotes : String)
+  + cancelAppointment(appointmentId : int) : List<WaitlistEntry>
+  + getAppointment(appointmentId : int) : Appointment
+  + listProfessionals() : List<MedicalProfessional>
+  + findPatients(query : String) : List<Patient>
+  + registerPatient(firstName : String, lastName : String, phone : String, ramqNumber : String) : int
+}
+
+class AvailabilityController <<controller>> {
+  + searchAvailability(criteria : SearchCriteria) : List<AvailabilitySlot>
+  + makeAvailability(professionalId : int, startDate : Date, endDate : Date, pattern : RecurrencePattern, startTime : Time, endTime : Time) : int
+  + importFromCSV(filePath : String) : int
+  + exportToCSV(filePath : String) : int
+  + listProfessionals() : List<MedicalProfessional>
+}
+
+class ConsultationController <<controller>> {
+  - currentProfessionalId : int
+  + setCurrentProfessional(professionalId : int)
+  + recordConsultation(appointmentId : int, observations : String, diagnosis : String, treatments : String, followUp : String) : int
+  - validate(observations : String, diagnosis : String, treatments : String) : boolean
+}
+
+class ReferralController <<controller>> {
+  + {static} PRIORITIES : List<String>
+  - currentProfessionalId : int
+  + setCurrentProfessional(professionalId : int)
+  + createReferral(patientId : int, requestedSpecialtyId : int [0..1], requestedProfessionalId : int [0..1], clinicalReason : String, priority : String, details : String) : int
+  + listSpecialties() : List<Specialty>
+  - validate(clinicalReason : String, priority : String, details : String) : boolean
+}
+
+class WaitlistController <<controller>> {
+  + addToWaitlist(patientId : int, professionalId : int [0..1], specialtyId : int [0..1], dateFrom : Date, dateTo : Date) : int
+  + changeWaitlistPriority(entryId : int, newPriority : int) : void
+  + recordOfferResponse(entryId : int, slotId : int, accepted : boolean, removeFromWaitlist : boolean) : OfferResult
+}
+
+' =====================  CATALOGS / REGISTRIES  =====================
+class PatientCatalog #FFF2B3 {
+  - patients : Map<int, Patient>
+  + getPatient(patientId : int) : Patient
+  + search(query : String) : List<Patient>
+  + add(patient : Patient)
+}
+
+class MedicalProfessionalCatalog #FFF2B3 {
+  - professionals : Map<int, MedicalProfessional>
+  + getProfessional(professionalId : int) : MedicalProfessional
+  + findBySpecialty(specialty : String) : List<MedicalProfessional>
+  + findByName(first : String, last : String) : MedicalProfessional
+  + findSlot(slotId : int) : AvailabilitySlot
+  + getAll() : List<MedicalProfessional>
+  + add(professional : MedicalProfessional)
+}
+
+class SpecialtyCatalog #FFF2B3 {
+  - specialties : Map<int, Specialty>
+  + getSpecialty(specialtyId : int) : Specialty
+  + findByName(name : String) : Specialty
+  + getAll() : List<Specialty>
+  + add(specialty : Specialty)
+}
+
+class AppointmentCatalog #FFF2B3 {
+  - appointments : Map<int, Appointment>
+  + makeAppointment(patient : Patient, professional : MedicalProfessional, slot : AvailabilitySlot, reason : String, referral : Referral [0..1]) : Appointment
+  + getAppointment(appointmentId : int) : Appointment
+  + getAppointmentsFor(patient : Patient) : List<Appointment>
+  + isProfessionalFree(professional : MedicalProfessional, start : DateTime, end : DateTime) : boolean
+  + findForExport(criteria : ExportCriteria) : List<Appointment>
+  + cancel(appointmentId : int)
+}
+
+class WaitlistCatalog #FFF2B3 {
+  - entries : Map<int, WaitlistEntry>
+  + add(entry : WaitlistEntry) : int
+  + getEntry(entryId : int) : WaitlistEntry
+  + findEligible(slot : AvailabilitySlot, professional : MedicalProfessional) : List<WaitlistEntry>
+  + remove(entryId : int)
+}
+
+class ResourceCatalog #D4F1D4 {
+  - resources : Map<int, Resource>
+  + getResource(resourceId : int) : Resource
+  + getAll() : List<Resource>
+  + add(resource : Resource)
+}
+
+' =====================  CSV (Import / Export)  =====================
+interface AvailabilityImporter <<interface>> {
+  + importFrom(filePath : String, professionalCatalog : MedicalProfessionalCatalog, specialtyCatalog : SpecialtyCatalog) : int
+}
+
+interface AvailabilityExporter <<interface>> {
+  + exportTo(filePath : String, professionalCatalog : MedicalProfessionalCatalog) : int
+}
+
+class AvailabilityCsvImporter {
+  + importFrom(filePath : String, professionalCatalog : MedicalProfessionalCatalog, specialtyCatalog : SpecialtyCatalog) : int
+  - parseLine(line : String, lineNumber : int) : Row
+  - checkNoOverlaps(rows : List<Row>, catalog : MedicalProfessionalCatalog)
+}
+
+class AvailabilityCsvExporter {
+  + exportTo(filePath : String, professionalCatalog : MedicalProfessionalCatalog) : int
+  - toLine(slot : AvailabilitySlot) : String
+}
+
+' =====================  NEW: iCAL EXPORT (GATEWAY PATTERN)  =====================
+package "NEW - iCal Export (Gateway pattern)" #F1FBF1 {
+
+  class CalendarExportController <<controller>> #D4F1D4 {
+    + exportAppointments(criteria : ExportCriteria, filePath : String) : int
+    + listProfessionals() : List<MedicalProfessional>
+    + findPatients(query : String) : List<Patient>
+    + listReferralTypes() : List<String>
+    - toEvents(appointments : List<Appointment>, includePatientNames : boolean) : List<CalendarEvent>
+  }
+
+  class ExportCriteria <<value>> #D4F1D4 {
+    - exportType : ExportType
+    - professionalId : int [0..1]
+    - patientId : int [0..1]
+    - referralType : String [0..1]
+    - startDate : Date [0..1]
+    + effectiveStartDate() : Date
+    + includesPatientNames() : boolean
+    + matches(appointment : Appointment) : boolean
+  }
+
+  enum ExportType #D4F1D4 {
+    PROFESSIONAL
+    PATIENT
+    REFERRAL_TYPE
+  }
+
+  class CalendarEvent <<dto>> #D4F1D4 {
+    - uid : String
+    - summary : String
+    - startTime : DateTime
+    - endTime : DateTime
+    - location : String [0..1]
+    - description : String [0..1]
+  }
+
+  interface CalendarExportGateway <<gateway>> #D4F1D4 {
+    + export(events : List<CalendarEvent>, filePath : String) : int
+  }
+
+  class ICal4jCalendarGateway #D4F1D4 {
+    + export(events : List<CalendarEvent>, filePath : String) : int
+    - toVEvent(event : CalendarEvent) : VEvent
+  }
+
+  class "iCal4j library" as ICal4j <<external>> #D4F1D4
+}
+
+' =====================  DOMAIN  =====================
+class Patient {
+  - {static} nextId : int
+  - patientId : int
+  - firstName : String
+  - lastName : String
+  - dateOfBirth : Date [0..1]
+  - phone : String
+  - address : String [0..1]
+  - ramqNumber : String [0..1]
+  + hasValidReferral(specialty : Specialty) : boolean
+  + makeReferral(referrer : MedicalProfessional, requestedProfessional : MedicalProfessional, requestedSpecialty : Specialty, clinicalReason : String, priority : String, details : String) : Referral
+  + addReferral(referral : Referral)
+  + updateClinicalRecord(consultation : Consultation)
+  + addInsurance(insurance : Insurance)
+}
+
+class Insurance {
+  - {static} nextId : int
+  - insuranceId : int
+  - insuranceNumber : String
+  - type : String
+  - provider : String
+}
+
+class ClinicalRecord {
+  - {static} nextId : int
+  - recordId : int
+  - recordType : String
+  - content : String
+  - createdAt : DateTime
+  + addEntry(consultation : Consultation)
+}
+
+class Consultation {
+  - {static} nextId : int
+  - consultationId : int
+  - dateTime : DateTime
+  - observations : String
+  - diagnosis : String
+  - treatments : String
+  - followUp : String
+}
+
+class MedicalProfessional {
+  - {static} nextId : int
+  - professionalId : int
+  - firstName : String
+  - lastName : String
+  - title : String
+  - phone : String
+  - licenseNumber : String
+  + getSpecialty() : Specialty
+  + getSlot(slotId : int) : AvailabilitySlot
+  + getAvailableSlots(preferredTime : DateTime) : List<AvailabilitySlot>
+  + getNextAvailableSlots(preferredTime : DateTime) : List<AvailabilitySlot>
+  + makeAvailability(pattern : RecurrencePattern, startDate : Date, endDate : Date, startTime : Time, endTime : Time) : int
+  + addSlot(slot : AvailabilitySlot) : boolean
+  + hasOverlap(slot : AvailabilitySlot) : boolean
+}
+
+class Specialty {
+  - {static} nextId : int
+  - specialtyId : int
+  - name : String
+  - referralRequired : boolean
+  + requiresReferral() : boolean
+}
+
+class AvailabilitySlot {
+  - {static} nextId : int
+  - slotId : int
+  - date : Date
+  - startTime : Time
+  - endTime : Time
+  - status : AvailabilityStatus
+  + isAvailable() : boolean
+  + isAvailableOn(preferredTime : DateTime) : boolean
+  + overlaps(other : AvailabilitySlot) : boolean
+  + contains(start : DateTime, end : DateTime) : boolean
+  + markUnavailable()
+  + markAvailable()
+}
+
+class Appointment #FFF2B3 {
+  - {static} nextId : int
+  - appointmentId : int
+  - startTime : DateTime
+  - endTime : DateTime
+  - status : AppointmentStatus
+  - reason : String
+  - additionalNotes : String [0..1]
+  + confirm()
+  + cancel()
+  + close(additionalNotes : String)
+  + overlaps(other : Appointment) : boolean
+  + isValidForConsultation() : boolean
+  + makeConsultation(observations : String, diagnosis : String, treatments : String, followUp : String, professional : MedicalProfessional) : Consultation
+  + toCalendarEvent(includePatientName : boolean) : CalendarEvent
+}
+
+class Referral {
+  - {static} nextId : int
+  - referralId : int
+  - type : String
+  - details : String
+  - clinicalReason : String
+  - priority : String
+  - status : String
+  - createdAt : DateTime
+  + coversSpecialty(specialty : Specialty) : boolean
+}
+
+class RecurrencePattern {
+  - type : RepeatType
+  - daysOfWeek : Set<DayOfWeek>
+  - dayOfMonth : int
+  + generateDates(startDate : Date, endDate : Date) : List<Date>
+}
+
+class SearchCriteria {
+  - professionalName : String
+  - specialty : String
+  - startDate : Date
+  - endDate : Date
+  - startTime : Time
+  - endTime : Time
+  + matches(slot : AvailabilitySlot) : boolean
+}
+
+class WaitlistEntry {
+  - {static} nextId : int
+  - entryId : int
+  - requestDate : Date
+  - priority : int
+  - status : WaitlistStatus
+  - startDate : Date
+  - endDate : Date
+  + changePriority(newPriority : int)
+  + matches(slot : AvailabilitySlot) : boolean
+  + makeOffer(slot : AvailabilitySlot) : WaitlistOffer
+  + markOffered()
+  + markBooked()
+  + remove()
+  ~ markWaiting()
+}
+
+class WaitlistOffer {
+  - {static} nextId : int
+  - offerId : int
+  - offerDate : DateTime
+  - outcome : OfferOutcome
+  + accept()
+  + decline()
+  + isPending() : boolean
+}
+
+class OfferResult <<dto>> {
+  - appointmentId : int [0..1]
+  - nextCandidate : WaitlistEntry [0..1]
+}
+
+class Resource #FFF2B3 {
+  - {static} nextId : int
+  - resourceId : int
+  - name : String
+  - type : ResourceType
+  + isAvailable(start : DateTime, end : DateTime) : boolean
+}
+
+class ResourceAllocation #FFF2B3 {
+  - quantity : int
+}
+
+' =====================  NEW: PERSISTENCE (DATA MAPPER + SQLITE)  =====================
+package "NEW - Persistence (Data Mapper, SQLite)" #F1FBF1 {
+
+  class DatabaseConnection <<singleton>> #D4F1D4 {
+    - {static} instance : DatabaseConnection
+    - url : String
+    + {static} getInstance() : DatabaseConnection
+    + getConnection() : Connection
+    + initSchema()
+    + close()
+  }
+
+  interface "Mapper<T>" as Mapper <<interface>> #D4F1D4 {
+    + find(id : int) : T
+    + findAll() : List<T>
+    + insert(obj : T) : int
+    + update(obj : T)
+    + delete(id : int)
+  }
+
+  abstract class "AbstractSqliteMapper<T>" as AbstractSqliteMapper #D4F1D4 {
+    # connection : Connection
+    # {abstract} toObject(rs : ResultSet) : T
+    # {abstract} bind(ps : PreparedStatement, obj : T)
+  }
+
+  class PatientMapper #D4F1D4 {
+    + search(query : String) : List<Patient>
+  }
+
+  class MedicalProfessionalMapper #D4F1D4 {
+    + findBySpecialty(specialtyId : int) : List<MedicalProfessional>
+  }
+
+  class SpecialtyMapper #D4F1D4
+  class ResourceMapper #D4F1D4
+
+  class AppointmentMapper #D4F1D4 {
+    + findByPatient(patientId : int) : List<Appointment>
+    + findOverlapping(professionalId : int, start : DateTime, end : DateTime) : List<Appointment>
+    + findForExport(criteria : ExportCriteria) : List<Appointment>
+  }
+
+  class WaitlistMapper #D4F1D4 {
+    + findEligible(slotId : int) : List<WaitlistEntry>
+  }
+}
+
+' =====================  ENUMERATIONS  =====================
+enum AppointmentStatus {
+  CONFIRMED
+  CANCELLED
+  COMPLETED
+}
+
+enum AvailabilityStatus {
+  AVAILABLE
+  BOOKED
+}
+
+enum WaitlistStatus {
+  WAITING
+  OFFERED
+  BOOKED
+  REMOVED
+}
+
+enum OfferOutcome {
+  PENDING
+  ACCEPTED
+  DECLINED
+}
+
+enum RepeatType {
+  DAILY
+  WEEKLY
+  MONTHLY
+}
+
+enum DayOfWeek <<java.time>> {
+  MONDAY
+  TUESDAY
+  WEDNESDAY
+  THURSDAY
+  FRIDAY
+  SATURDAY
+  SUNDAY
+}
+
+enum ResourceType {
+  ROOM
+  EQUIPMENT
+  ROLE
+}
+
+' =====================  RELATIONSHIPS  =====================
+' ---- Presentation -> Controllers ----
+Terminal --> AppointmentController
+Terminal --> AvailabilityController
+Terminal --> ConsultationController
+Terminal --> ReferralController
+Terminal --> WaitlistController
+Terminal --> CalendarExportController
+Terminal ..> ExportCriteria
+
+' ---- Controllers -> Catalogs ----
+AppointmentController --> PatientCatalog
+AppointmentController --> MedicalProfessionalCatalog
+AppointmentController --> AppointmentCatalog
+AppointmentController --> WaitlistCatalog
+
+AvailabilityController --> MedicalProfessionalCatalog
+AvailabilityController --> SpecialtyCatalog
+AvailabilityController --> AvailabilityImporter
+AvailabilityController --> AvailabilityExporter
+AvailabilityController ..> RecurrencePattern
+AvailabilityController ..> SearchCriteria
+
+ConsultationController --> AppointmentCatalog
+ConsultationController --> MedicalProfessionalCatalog
+
+ReferralController --> PatientCatalog
+ReferralController --> MedicalProfessionalCatalog
+ReferralController --> SpecialtyCatalog
+
+WaitlistController --> WaitlistCatalog
+WaitlistController --> PatientCatalog
+WaitlistController --> MedicalProfessionalCatalog
+WaitlistController --> SpecialtyCatalog
+WaitlistController --> AppointmentCatalog
+WaitlistController ..> OfferResult
+
+' ---- NEW: iCal export ----
+CalendarExportController --> AppointmentCatalog
+CalendarExportController --> PatientCatalog
+CalendarExportController --> MedicalProfessionalCatalog
+CalendarExportController --> CalendarExportGateway
+CalendarExportController ..> ExportCriteria
+CalendarExportController ..> CalendarEvent
+ExportCriteria ..> ExportType
+AppointmentCatalog ..> ExportCriteria
+Appointment ..> CalendarEvent
+CalendarExportGateway <|.. ICal4jCalendarGateway
+ICal4jCalendarGateway ..> CalendarEvent
+ICal4jCalendarGateway ..> ICal4j
+
+' ---- CSV ----
+AvailabilityImporter <|.. AvailabilityCsvImporter
+AvailabilityExporter <|.. AvailabilityCsvExporter
+AvailabilityCsvImporter ..> MedicalProfessionalCatalog
+AvailabilityCsvImporter ..> SpecialtyCatalog
+AvailabilityCsvExporter ..> MedicalProfessionalCatalog
+
+' ---- Catalog contents ----
+PatientCatalog o-- "0..*" Patient
+MedicalProfessionalCatalog o-- "0..*" MedicalProfessional
+SpecialtyCatalog o-- "0..*" Specialty
+AppointmentCatalog o-- "0..*" Appointment
+WaitlistCatalog o-- "0..*" WaitlistEntry
+ResourceCatalog o-- "0..*" Resource
+
+' ---- NEW: Persistence ----
+Mapper <|.. AbstractSqliteMapper
+AbstractSqliteMapper <|-- PatientMapper
+AbstractSqliteMapper <|-- MedicalProfessionalMapper
+AbstractSqliteMapper <|-- SpecialtyMapper
+AbstractSqliteMapper <|-- ResourceMapper
+AbstractSqliteMapper <|-- AppointmentMapper
+AbstractSqliteMapper <|-- WaitlistMapper
+AbstractSqliteMapper --> DatabaseConnection
+
+PatientCatalog -down-> PatientMapper
+MedicalProfessionalCatalog -down-> MedicalProfessionalMapper
+SpecialtyCatalog -down-> SpecialtyMapper
+ResourceCatalog -down-> ResourceMapper
+AppointmentCatalog -down-> AppointmentMapper
+WaitlistCatalog -down-> WaitlistMapper
+
+' ---- Domain associations ----
+MedicalProfessional "1" *-- "0..*" AvailabilitySlot
+MedicalProfessional "0..*" --> "1" Specialty
+MedicalProfessional ..> RecurrencePattern
+
+Patient "1" o-- "0..*" Referral
+Patient "1" --> "0..*" Insurance
+Patient "1" *-- "1" ClinicalRecord
+ClinicalRecord "1" o-- "0..*" Consultation
+Appointment "1" --> "0..1" Consultation
+Consultation "0..*" --> "1" MedicalProfessional
+
+Referral "0..*" --> "0..1" Specialty : requestedSpecialty
+Referral "0..*" --> "0..1" MedicalProfessional : requestedProfessional
+Referral "0..*" --> "1" MedicalProfessional : referrer
+
+Appointment "0..*" --> "1" Patient : patient
+Appointment "0..*" --> "1" MedicalProfessional : professional
+Appointment "0..1" --> "1" AvailabilitySlot : slot
+Appointment "0..*" --> "0..1" Referral : referral
+Appointment "1" *-- "0..*" ResourceAllocation : allocations
+Resource "1" -- "0..*" ResourceAllocation : allocations
+
+WaitlistEntry "0..*" --> "1" Patient
+WaitlistEntry "0..*" --> "0..1" MedicalProfessional
+WaitlistEntry "0..*" --> "0..1" Specialty
+
+WaitlistEntry "1" *-- "0..*" WaitlistOffer
+WaitlistOffer "0..*" --> "1" AvailabilitySlot
+
+OfferResult "1" --> "0..1" WaitlistEntry
+
+' ---- Enum usage ----
+AvailabilitySlot ..> AvailabilityStatus
+Appointment ..> AppointmentStatus
+WaitlistEntry ..> WaitlistStatus
+WaitlistOffer ..> OfferOutcome
+RecurrencePattern ..> RepeatType
+RecurrencePattern ..> DayOfWeek
+Resource ..> ResourceType
+
+note bottom of Appointment
+  Payments, invoicing and RAMQ/pharmacy transfers are out of scope.
+  Free-text additionalNotes is used when closing an appointment.
+end note
+
+@enduml
