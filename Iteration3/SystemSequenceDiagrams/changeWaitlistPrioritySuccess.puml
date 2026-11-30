@@ -1,0 +1,8 @@
+@startuml
+title Change waitlist priority success scenario
+participant "Administrative Staff" as AS
+participant "Appointment Tracking System" as ATS
+
+AS -> ATS : changeWaitlistPriority(entryId, newPriority)
+ATS --> AS : showUpdatedWaitlist(entryId, newPriority)
+@enduml

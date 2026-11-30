@@ -1,0 +1,8 @@
+@startuml
+title Create Referral success scenario
+participant "Medical Professional" as MP
+participant "Appointment Tracking System" as ATS
+
+MP -> ATS : createReferral(patientId, requestedSpecialtyId, requestedProfessionalId, clinicalReason, priority, details)
+ATS --> MP : showReferralConfirmation(referralId)
+@enduml

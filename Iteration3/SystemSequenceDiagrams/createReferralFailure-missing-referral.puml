@@ -1,0 +1,9 @@
+@startuml
+title Create Referral failure scenario (missing referral information)
+participant "Medical Professional" as MP
+participant "Appointment Tracking System" as ATS
+
+MP -> ATS : createReferral(patientId, requestedSpecialtyId, requestedProfessionalId, clinicalReason, priority, details)
+ATS --> MP : showError("Required referral information is missing")
+ATS --> MP : requestCorrection()
+@enduml
