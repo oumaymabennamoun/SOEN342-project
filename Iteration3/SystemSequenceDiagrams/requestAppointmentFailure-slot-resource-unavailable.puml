@@ -1,0 +1,9 @@
+@startuml
+title Request / book appointment failure scenario (slot or resource not available)
+participant "Patient / Administrative Staff" as A
+participant "Appointment Tracking System" as ATS
+
+A -> ATS : selectSlot(slotId)
+ATS --> A : showError("Slot or required resource is not available")
+ATS --> A : requestNewSlot()
+@enduml

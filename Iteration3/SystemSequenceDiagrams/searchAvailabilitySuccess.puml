@@ -1,0 +1,8 @@
+@startuml
+title Search availability success scenario
+participant "Patient / Administrative Staff" as A
+participant "Appointment Tracking System" as ATS
+
+A -> ATS : searchAvailability(professionalId, specialtyId, dateFrom, dateTo)
+ATS --> A : showAvailableSlots(availableSlots)
+@enduml

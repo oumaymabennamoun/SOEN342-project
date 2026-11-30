@@ -1,0 +1,8 @@
+@startuml
+title Export to CSV failure scenario (file cannot be written)
+participant "Administrative Staff" as AS
+participant "Appointment Tracking System" as ATS
+
+AS -> ATS : exportToCSV(filePath)
+ATS --> AS : showError("File cannot be written to the given location")
+@enduml

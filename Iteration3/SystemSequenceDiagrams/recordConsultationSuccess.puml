@@ -1,0 +1,8 @@
+@startuml
+title Record Consultation success scenario
+participant "Medical Professional" as MP
+participant "Appointment Tracking System" as ATS
+
+MP -> ATS : recordConsultation(appointmentId, observations, diagnosis, treatments, followUp)
+ATS --> MP : showSavedConfirmation(consultationId)
+@enduml

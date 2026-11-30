@@ -1,0 +1,8 @@
+@startuml
+title Waitlist offer declined scenario
+participant "Administrative Staff" as AS
+participant "Appointment Tracking System" as ATS
+
+AS -> ATS : recordOfferResponse(entryId, slotId, declined, removeFromWaitlist)
+ATS --> AS : showNextEligiblePatient(candidate)
+@enduml
