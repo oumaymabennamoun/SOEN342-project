@@ -4,4 +4,10 @@ Oumayma Bennamoun 40264352
 Zeynep Ozcan 40309273
 Gayane Petrosyan 40311469 (Team Lead)
 
-Run SOEN342-project\src\Terminal.java class to view the functionalities
+## Requirements
+- Java 17
+- Maven
+
+## Run
+mvn compile
+mvn exec:java
