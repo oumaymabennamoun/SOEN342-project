@@ -1,0 +1,67 @@
+@startuml
+title Sample export: export a professional's calendar to iCalendar (.ics)
+
+boundary "<u>:Terminal</u>" as T
+participant "<u>:CalendarExportController</u>" as EC
+participant "<u>:MedicalProfessionalCatalog</u>" as MPC
+collections "<u>:MedicalProfessional</u>" as MPs
+participant "<u>mp:MedicalProfessional</u>" as MP
+participant "<u>:AppointmentCatalog</u>" as AC
+collections "<u>:Appointment</u>" as As
+participant "<u>a:Appointment</u>" as A
+participant "<u>ev:CalendarEvent</u>" as EV
+participant "<u>:ICalGateway</u>" as GW
+
+[-> T : export calendar request
+T -> EC : exportProfessionalCalendar(professionalId, startDate, filePath)
+
+opt startDate is not specified
+  EC -> EC : startDate := today()
+end
+
+EC -> MPC : mp := getProfessional(professionalId)
+MPC -> MPs : mp := find(professionalId)
+MPs --> MPC : mp
+MPC --> EC : mp
+
+alt professional found
+  EC -> AC : appts := getAppointmentsFor(mp, startDate)
+  AC -> As : appts := findByProfessional(mp, startDate)
+  As --> AC : appts
+  AC --> EC : appts
+
+  loop for each a in appts
+    EC -> A : cancelled := isCancelled()
+    A --> EC : cancelled
+    opt not cancelled
+      EC -> A : ev := toCalendarEvent(includePatientName = false)
+      create EV
+      A -> EV : create(title, startDateTime, endDateTime)
+      EV --> A : ev
+      A --> EC : ev
+      EC -> EC : events.add(ev)
+    end
+  end
+
+  alt events is empty
+    EC --> T : <<exception>> No appointments to export
+    T -> T : showError("No appointments to export")
+  else events is not empty
+    EC -> GW : count := exportCalendar(events, filePath)
+    GW -> GW : buildCalendar(events)
+    GW -> GW : writeIcsFile(filePath)
+    alt file written
+      GW --> EC : count
+      EC --> T : count
+      T -> T : showExportConfirmation(filePath, count)
+    else file cannot be written
+      GW --> EC : <<exception>> IOException
+      EC --> T : <<exception>> File cannot be written
+      T -> T : showError("File cannot be written")
+    end
+  end
+else professional not found
+  EC --> T : <<exception>> No professional with that id
+  T -> T : showError("No professional with that id")
+end
+@enduml
