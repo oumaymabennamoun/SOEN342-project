@@ -1,0 +1,182 @@
+@startuml Iteration3_DataModel
+skinparam linetype ortho
+skinparam shadowing false
+skinparam nodesep 70
+skinparam ranksep 80
+hide circle
+hide methods
+
+title System Data Model
+
+
+entity specialty {
+  * specialty_id : INTEGER <<PK>>
+  --
+  * name : TEXT
+  * referral_required : INTEGER
+}
+
+entity resource {
+  * resource_id : INTEGER <<PK>>
+  --
+  * name : TEXT
+  * type : TEXT
+}
+
+entity medical_professional {
+  * professional_id : INTEGER <<PK>>
+  --
+  * specialty_id : INTEGER <<FK>>
+  * first_name : TEXT
+  * last_name : TEXT
+  * title : TEXT
+  * phone : TEXT
+  * license_number : TEXT 
+}
+
+entity availability_slot {
+  * slot_id : INTEGER <<PK>>
+  --
+  * professional_id : INTEGER <<FK>>
+  * slot_date : TEXT
+  * start_time : TEXT
+  * end_time : TEXT
+  * status : TEXT
+}
+
+entity patient {
+  * patient_id : INTEGER <<PK>>
+  --
+  * first_name : TEXT
+  * last_name : TEXT
+  * phone : TEXT
+  date_of_birth : TEXT
+  address : TEXT
+  ramq_number : TEXT
+}
+
+entity insurance {
+  * insurance_id : INTEGER <<PK>>
+  --
+  * patient_id : INTEGER <<FK>>
+  * insurance_number : TEXT
+  * type : TEXT
+  * provider : TEXT
+}
+
+entity clinical_record {
+  * record_id : INTEGER <<PK>>
+  --
+  * patient_id : INTEGER <<FK>>
+  * record_type : TEXT
+  * content : TEXT
+  * created_at : TEXT
+}
+
+entity referral {
+  * referral_id : INTEGER <<PK>>
+  --
+  * patient_id : INTEGER <<FK>>
+  * referrer_id : INTEGER <<FK>>
+  requested_specialty_id : INTEGER <<FK>>
+  requested_professional_id : INTEGER <<FK>>
+  * type : TEXT
+  * details : TEXT
+  * clinical_reason : TEXT
+  * priority : TEXT
+  * status : TEXT
+  * created_at : TEXT
+}
+
+entity appointment {
+  * appointment_id : INTEGER <<PK>>
+  --
+  * patient_id : INTEGER <<FK>>
+  * professional_id : INTEGER <<FK>>
+  * slot_id : INTEGER <<FK>>
+  referral_id : INTEGER <<FK>>
+  * start_time : TEXT
+  * end_time : TEXT
+  * status : TEXT
+  * reason : TEXT
+  additional_notes : TEXT
+}
+
+entity consultation {
+  * consultation_id : INTEGER <<PK>>
+  --
+  * record_id : INTEGER <<FK>>
+  * professional_id : INTEGER <<FK>>
+  appointment_id : INTEGER <<FK>>
+  * date_time : TEXT
+  * observations : TEXT
+  * diagnosis : TEXT
+  * treatments : TEXT
+  follow_up : TEXT
+}
+
+entity resource_allocation {
+  * appointment_id : INTEGER <<PK, FK>>
+  * resource_id : INTEGER <<PK, FK>>
+  --
+  * quantity : INTEGER
+}
+
+entity waitlist_entry {
+  * entry_id : INTEGER <<PK>>
+  --
+  * patient_id : INTEGER <<FK>>
+  professional_id : INTEGER <<FK>>
+  specialty_id : INTEGER <<FK>>
+  * request_date : TEXT
+  * priority : INTEGER
+  * status : TEXT
+  * start_date : TEXT
+  * end_date : TEXT
+}
+
+entity waitlist_offer {
+  * offer_id : INTEGER <<PK>>
+  --
+  * entry_id : INTEGER <<FK>>
+  * slot_id : INTEGER <<FK>>
+  * offer_date : TEXT
+  * outcome : TEXT
+}
+
+' Professionals & schedule
+specialty ||--o{ medical_professional
+medical_professional ||--o{ availability_slot
+
+' Patients
+patient ||--o{ insurance
+patient ||--|| clinical_record
+patient ||--o{ referral
+clinical_record ||--o{ consultation
+
+' Referrals
+medical_professional ||--o{ referral : referrer
+medical_professional |o--o{ referral : requested
+specialty |o--o{ referral : requested
+
+' Appointments
+patient ||--o{ appointment
+medical_professional ||--o{ appointment
+availability_slot ||--o{ appointment
+referral |o--o{ appointment
+appointment |o--o| consultation
+medical_professional ||--o{ consultation
+
+' Resources (association table with attribute)
+appointment ||--o{ resource_allocation
+resource ||--o{ resource_allocation
+
+' Waitlist
+patient ||--o{ waitlist_entry
+medical_professional |o--o{ waitlist_entry
+specialty |o--o{ waitlist_entry
+waitlist_entry ||--o{ waitlist_offer
+availability_slot ||--o{ waitlist_offer
+
+
+@enduml

@@ -4,3 +4,5 @@ bin/
 
 # Editor settings
 .vscode/
+target/
+data/*.db
