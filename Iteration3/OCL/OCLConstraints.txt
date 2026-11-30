@@ -1,0 +1,52 @@
+OCL Constraints - Iteration III
+==============================
+
+Note: two appointments overlap only if one starts before the other ends.
+(9:00-9:30) and (9:30-10:00) do not overlap.
+Cancelled appointments are ignored when checking for double booking.
+
+
+1. "Every appointment must have a start time earlier than its end time."
+
+context Appointment
+  inv: self.startTime < self.endTime
+
+
+2. "Every referral must identify a referring professional."
+
+context Referral
+  inv: self.referrer->notEmpty()
+
+
+3. "Every referral must identify a requested specialty or professional."
+
+context Referral
+  inv: self.requestedSpecialty->notEmpty() or self.requestedProfessional->notEmpty()
+
+
+4. "A booked appointment must be within the availability period of the
+   professional's schedule."
+
+context Appointment
+  inv: self.professional.availabilitySlot->includes(self.slot)
+       and self.slot.startTime <= self.startTime
+       and self.endTime <= self.slot.endTime
+
+
+5. "A professional may not be double booked."
+
+context AppointmentCatalog
+  inv: self.appointment->select(a: Appointment | a.status <> AppointmentStatus::CANCELLED)
+         ->forAll(a1, a2: Appointment |
+              (a1 <> a2 and a1.professional = a2.professional)
+              implies (a1.endTime <= a2.startTime or a2.endTime <= a1.startTime))
+
+
+6. "No resources may be double booked."
+
+context Resource
+  inv: self.allocations->collect(appointment)
+         ->select(a: Appointment | a.status <> AppointmentStatus::CANCELLED)
+         ->forAll(a1, a2: Appointment |
+              a1 <> a2
+              implies (a1.endTime <= a2.startTime or a2.endTime <= a1.startTime))
