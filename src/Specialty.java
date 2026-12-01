@@ -4,10 +4,20 @@ public class Specialty {
 
     private final int specialtyId;
     private final String name;
+    private final boolean referralRequired;
 
     public Specialty(String name) {
+        this(name, false);
+    }
+
+    public Specialty(String name, boolean referralRequired) {
         this.specialtyId = nextId++;
         this.name = name;
+        this.referralRequired = referralRequired;
+    }
+
+    public boolean requiresReferral() {
+        return referralRequired;
     }
 
     public int getSpecialtyId() {
