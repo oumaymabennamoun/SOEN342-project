@@ -5,7 +5,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import model.Resource;
-import persistence.ResourceMapper;
+import database.ResourceMapper;
 
 public class ResourceCatalog {
 

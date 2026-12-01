@@ -5,7 +5,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import model.Specialty;
-import persistence.SpecialtyMapper;
+import database.SpecialtyMapper;
 
 public class SpecialtyCatalog {
 

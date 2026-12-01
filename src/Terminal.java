@@ -38,13 +38,13 @@ import model.SearchCriteria;
 import model.Specialty;
 import model.WaitlistEntry;
 import model.WaitlistStatus;
-import persistence.AppointmentMapper;
-import persistence.DatabaseConnection;
-import persistence.MedicalProfessionalMapper;
-import persistence.PatientMapper;
-import persistence.ResourceMapper;
-import persistence.SpecialtyMapper;
-import persistence.WaitlistMapper;
+import database.AppointmentMapper;
+import database.DatabaseConnection;
+import database.MedicalProfessionalMapper;
+import database.PatientMapper;
+import database.ResourceMapper;
+import database.SpecialtyMapper;
+import database.WaitlistMapper;
 
 public final class Terminal {
 

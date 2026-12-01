@@ -6,7 +6,7 @@ import java.util.List;
 import java.util.Map;
 import model.AvailabilitySlot;
 import model.MedicalProfessional;
-import persistence.MedicalProfessionalMapper;
+import database.MedicalProfessionalMapper;
 
 public class MedicalProfessionalCatalog {
 

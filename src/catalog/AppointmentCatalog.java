@@ -13,7 +13,7 @@ import model.AvailabilitySlot;
 import model.MedicalProfessional;
 import model.Patient;
 import model.Referral;
-import persistence.AppointmentMapper;
+import database.AppointmentMapper;
 public class AppointmentCatalog {
 
     private final Map<Integer, Appointment> appointments = new LinkedHashMap<>();

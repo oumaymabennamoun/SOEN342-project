@@ -8,7 +8,7 @@ import java.util.Map;
 import model.AvailabilitySlot;
 import model.MedicalProfessional;
 import model.WaitlistEntry;
-import persistence.WaitlistMapper;
+import database.WaitlistMapper;
 
 public class WaitlistCatalog {
 
