@@ -1,4 +1,5 @@
 import java.util.LinkedHashMap;
+import java.time.LocalDateTime;
 import java.util.Map;
 
 public class AppointmentCatalog {
@@ -6,9 +7,21 @@ public class AppointmentCatalog {
     private final Map<Integer, Appointment> appointments = new LinkedHashMap<>();
 
     // SD_UC01c: creates the appointment, marks the slot unavailable, then stores it.
-    public Appointment makeAppointment(Patient patient, MedicalProfessional professional, AvailabilitySlot slot, String reason) {
+    public Appointment makeAppointment(Patient patient, MedicalProfessional professional, AvailabilitySlot slot, String reason,Referral referral) {
+        // a booked appointment must be within the professional's availability
+        if (!professional.getSlots().contains(slot)) {
+            throw new IllegalArgumentException("That slot is not part of this professional's availability.");
+        }
+        
+        LocalDateTime start = slot.getDate().atTime(slot.getStartTime());
+        LocalDateTime end = slot.getDate().atTime(slot.getEndTime());
+        
+        //a professional may not be double booked
+        if (!isProfessionalFree(professional, start, end)) {
+            throw new IllegalStateException("The professional is already booked at that time.");
+        }
         slot.markUnavailable();
-        Appointment a = new Appointment(patient, professional, slot, reason);
+        Appointment a = new Appointment(patient, professional, slot, reason,referral);
         appointments.put(a.getAppointmentId(), a);
         return a;
     }
@@ -16,5 +29,26 @@ public class AppointmentCatalog {
     // Returns null if there is no appointment with that id.
     public Appointment getAppointment(int appointmentId) {
         return appointments.get(appointmentId);
+    }
+
+    public boolean isProfessionalFree(MedicalProfessional professional, LocalDateTime start, LocalDateTime end) {
+        for (Appointment a : appointments.values()) {
+            if (a.getProfessional().equals(professional)
+                    && a.getStatus() != AppointmentStatus.CANCELLED
+                    && start.isBefore(a.getEndTime())
+                    && a.getStartTime().isBefore(end)) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+     public void cancel(int appointmentId) {
+        Appointment a = appointments.get(appointmentId);
+        if (a == null) {
+            throw new IllegalArgumentException("No appointment with id " + appointmentId + ".");
+        }
+        a.cancel();
+        a.getSlot().markAvailable();
     }
 }

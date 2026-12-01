@@ -67,7 +67,7 @@ public class AppointmentController {
             throw new IllegalStateException("Slot " + slotId + " is no longer available.");
         }
 
-        Appointment a = appointmentCatalog.makeAppointment(p, mp, s, reason.trim());
+        Appointment a = appointmentCatalog.makeAppointment(p, mp, s, reason.trim(), null);
         a.confirm();
 
         selectedProfessional = null;
@@ -90,10 +90,10 @@ public class AppointmentController {
 
     // Registers a new patient and returns their id. RAMQ number is optional.
     public int registerPatient(String firstName, String lastName, String phone, String ramqNumber) {
-        if (firstName == "" || lastName == "") {
+        if (firstName == null || firstName.isBlank() || lastName == null || lastName.isBlank()) {
             throw new IllegalArgumentException("First name and last name are required.");
         }
-        if (phone == "" || !phone.trim().matches("[0-9 ()+-]{7,20}")) {
+        if (phone == null || phone.isBlank() || !phone.trim().matches("[0-9 ()+-]{7,20}")) {
             throw new IllegalArgumentException("Phone must be 7 to 20 digits (spaces, dashes and brackets allowed).");
         }
 
@@ -129,7 +129,7 @@ public class AppointmentController {
     }
 
     private static void requireReason(String reason) {
-        if (reason == null || reason == "") {
+        if (reason == null || reason.isBlank()) {
             throw new IllegalArgumentException("A reason for the appointment is required.");
         }
     }
