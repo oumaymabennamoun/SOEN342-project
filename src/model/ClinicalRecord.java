@@ -1,0 +1,43 @@
+package model;
+
+import java.time.LocalDateTime;
+import java.util.ArrayList;
+import java.util.List;
+
+public class ClinicalRecord {
+
+    private static int nextId = 1;
+
+    private final int recordId;
+    private final String recordType;
+    private String content;
+    private final LocalDateTime createdAt;
+    private final List<Consultation> consultations = new ArrayList<>(); // 0..*
+
+    public ClinicalRecord(String recordType, String content) {
+        this.recordId = nextId++;
+        this.recordType = recordType;
+        this.content = content;
+        this.createdAt = LocalDateTime.now();
+    }
+
+    public int getRecordId() {
+        return recordId;
+    }
+
+    public String getRecordType() {
+        return recordType;
+    }
+
+    public String getContent() {
+        return content;
+    }
+
+    public LocalDateTime getCreatedAt() {
+        return createdAt;
+    }
+
+    public List<Consultation> getConsultations() {
+        return new ArrayList<>(consultations);
+    }
+}
