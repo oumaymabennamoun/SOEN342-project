@@ -1,8 +1,5 @@
 package catalog;
 
-import java.util.LinkedHashMap;
-import java.time.LocalDateTime;
-import java.util.Map;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.LinkedHashMap;
@@ -16,9 +13,25 @@ import model.AvailabilitySlot;
 import model.MedicalProfessional;
 import model.Patient;
 import model.Referral;
+import database.AppointmentMapper;
 public class AppointmentCatalog {
 
     private final Map<Integer, Appointment> appointments = new LinkedHashMap<>();
+    private final AppointmentMapper mapper; // null = kept in memory only (nothing is saved)
+
+    public AppointmentCatalog() {
+        this(null);
+    }
+
+    // Loads everything already saved in the database.
+    public AppointmentCatalog(AppointmentMapper mapper) {
+        this.mapper = mapper;
+        if (mapper != null) {
+            for (Appointment x : mapper.findAll()) {
+                appointments.put(x.getAppointmentId(), x);
+            }
+        }
+    }
 
     // SD_UC01c: creates the appointment, marks the slot unavailable, then stores it.
     public Appointment makeAppointment(Patient patient, MedicalProfessional professional, AvailabilitySlot slot, String reason,Referral referral) {
@@ -45,6 +58,18 @@ public class AppointmentCatalog {
         return appointments.get(appointmentId);
     }
 
+    // All appointments of this patient, earliest first.
+    public List<Appointment> getAppointmentsFor(Patient patient) {
+        List<Appointment> result = new ArrayList<>();
+        for (Appointment a : appointments.values()) {
+            if (a.getPatient() == patient) {
+                result.add(a);
+            }
+        }
+        result.sort(Comparator.comparing(Appointment::getStartTime));
+        return result;
+    }
+
     public boolean isProfessionalFree(MedicalProfessional professional, LocalDateTime start, LocalDateTime end) {
         for (Appointment a : appointments.values()) {
             if (a.getProfessional().equals(professional)
@@ -64,6 +89,14 @@ public class AppointmentCatalog {
         }
         a.cancel();
         a.getSlot().markAvailable();
+        save(a);
+    }
+
+    // Saves the appointment, its slot status and its consultation (call after every change).
+    public void save(Appointment appointment) {
+        if (mapper != null) {
+            mapper.update(appointment);
+        }
     }
      public List<Appointment> findForExport(ExportCriteria criteria) {
         List<Appointment> result = new ArrayList<>();

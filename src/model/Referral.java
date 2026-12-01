@@ -39,6 +39,22 @@ public class Referral {
         this.createdAt = LocalDateTime.now();
     }
 
+    // Used by the mappers to rebuild a saved referral from the database.
+    public Referral(int referralId, MedicalProfessional referrer, MedicalProfessional requestedProfessional, Specialty requestedSpecialty,
+                    String clinicalReason, String priority, String details, String type, String status, LocalDateTime createdAt) {
+        this.referralId = referralId;
+        this.referrer = referrer;
+        this.requestedProfessional = requestedProfessional;
+        this.requestedSpecialty = requestedSpecialty;
+        this.clinicalReason = clinicalReason;
+        this.priority = priority;
+        this.details = details;
+        this.type = type;
+        this.status = status;
+        this.createdAt = createdAt;
+        nextId = Math.max(nextId, referralId + 1);
+    }
+
     public boolean coversSpecialty(Specialty specialty) {
         if (requestedSpecialty != null && requestedSpecialty.equals(specialty)) {
             return true;

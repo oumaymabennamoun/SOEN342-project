@@ -10,40 +10,69 @@ import java.util.Scanner;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Set;
+import java.sql.Connection;
 import calendar.ExportCriteria;
 import calendar.ExportType;
 import calendar.ICal4jCalendarGateway;
 import catalog.AppointmentCatalog;
 import catalog.MedicalProfessionalCatalog;
 import catalog.PatientCatalog;
+import catalog.ResourceCatalog;
 import catalog.SpecialtyCatalog;
+import catalog.WaitlistCatalog;
 import controller.AppointmentController;
 import controller.AvailabilityController;
 import controller.CalendarExportController;
+import controller.ConsultationController;
 import controller.ReferralController;
+import controller.WaitlistController;
 import csv.AvailabilityCsvExporter;
 import csv.AvailabilityCsvImporter;
 import model.Appointment;
 import model.AvailabilitySlot;
 import model.MedicalProfessional;
+import model.OfferResult;
 import model.Patient;
 import model.RecurrencePattern;
 import model.SearchCriteria;
 import model.Specialty;
+import model.WaitlistEntry;
+import model.WaitlistStatus;
+import database.AppointmentMapper;
+import database.DatabaseConnection;
+import database.MedicalProfessionalMapper;
+import database.PatientMapper;
+import database.ResourceMapper;
+import database.SpecialtyMapper;
+import database.WaitlistMapper;
 
 public final class Terminal {
 
-    // Shared in-memory state for one run.
     private static final Scanner input = new Scanner(System.in);
-    private static final PatientCatalog patientCatalog = new PatientCatalog();
-    private static final MedicalProfessionalCatalog professionalCatalog = new MedicalProfessionalCatalog();
-    private static final AppointmentCatalog appointmentCatalog = new AppointmentCatalog();
-    private static final AppointmentController appointmentController = new AppointmentController(patientCatalog, professionalCatalog, appointmentCatalog);
-    private static final SpecialtyCatalog specialtyCatalog = new SpecialtyCatalog();
+
+    // Catalogs load everything saved in data/clinic.db and save every change back to it.
+    // The order matters: each catalog can only point to objects loaded before it.
+    private static final Connection db = openDatabase();
+    private static final SpecialtyCatalog specialtyCatalog = new SpecialtyCatalog(new SpecialtyMapper(db));
+    private static final MedicalProfessionalCatalog professionalCatalog = new MedicalProfessionalCatalog(
+            new MedicalProfessionalMapper(db, specialtyCatalog::getSpecialty));
+    private static final PatientCatalog patientCatalog = new PatientCatalog(
+            new PatientMapper(db, professionalCatalog::getProfessional, specialtyCatalog::getSpecialty));
+    private static final ResourceCatalog resourceCatalog = new ResourceCatalog(new ResourceMapper(db));
+    private static final AppointmentCatalog appointmentCatalog = new AppointmentCatalog(
+            new AppointmentMapper(db, patientCatalog::getPatient, professionalCatalog::getProfessional,
+                    professionalCatalog::findSlot, patientCatalog::findReferral, resourceCatalog::getResource));
+    private static final WaitlistCatalog waitlistCatalog = new WaitlistCatalog(
+            new WaitlistMapper(db, patientCatalog::getPatient, professionalCatalog::getProfessional,
+                    specialtyCatalog::getSpecialty, professionalCatalog::findSlot));
+
+    private static final AppointmentController appointmentController = new AppointmentController(patientCatalog, professionalCatalog, appointmentCatalog, waitlistCatalog);
     private static final AvailabilityController availabilityController = new AvailabilityController(professionalCatalog, specialtyCatalog, new AvailabilityCsvImporter(),new AvailabilityCsvExporter() {
     });
     private static final ReferralController referralController = new ReferralController(patientCatalog, professionalCatalog, specialtyCatalog);
     private static final CalendarExportController calendarExportController = new CalendarExportController(appointmentCatalog, patientCatalog, professionalCatalog, new ICal4jCalendarGateway());
+    private static final WaitlistController waitlistController = new WaitlistController(waitlistCatalog, patientCatalog, professionalCatalog, specialtyCatalog, appointmentCatalog);
+    private static final ConsultationController consultationController = new ConsultationController(appointmentCatalog, professionalCatalog);
 
 
     public static void main(String[] args) {
@@ -58,6 +87,11 @@ public final class Terminal {
                     5. Export availability to CSV
                     6. Create a referral
                     7. Export Calendar
+                    8. Cancel an appointment
+                    9. Close an appointment
+                    10. Record a consultation
+                    11. Add a patient to the waitlist
+                    12. Change waitlist priority
                     0. Exit
                     Choice:""");
 
@@ -84,13 +118,29 @@ public final class Terminal {
                     break;
                 case "7":
                     exportCalendar();
-                    break;        
+                    break;
+                case "8":
+                    cancelAppointment();
+                    break;
+                case "9":
+                    closeAppointment();
+                    break;
+                case "10":
+                    recordConsultation();
+                    break;
+                case "11":
+                    addToWaitlist();
+                    break;
+                case "12":
+                    changeWaitlistPriority();
+                    break;
                 case "0":
                     System.out.println("Goodbye.");
+                    DatabaseConnection.getInstance().close();
                     input.close();
                     return;
                 default:
-                    System.out.println("Invalid choice. Enter a number from 0 to 7.");
+                    System.out.println("Invalid choice. Enter a number from 0 to 12.");
                     break;
             }
         }
@@ -306,10 +356,202 @@ public final class Terminal {
         }
     }
 
-    
 
-    
+    // Cancels an appointment, then offers the freed slot to the waitlist by phone,
+    // best priority first, until someone accepts or nobody is left.
+    private static void cancelAppointment() {
+        try {
+            int appointmentId = chooseAppointment();
+            String answer = readLine("Cancel appointment " + appointmentId + "? (y/n): ");
+            if (!answer.equalsIgnoreCase("y")) {
+                System.out.println("Nothing was cancelled.");
+                return;
+            }
+
+            Appointment cancelled = appointmentController.getAppointment(appointmentId);
+            List<WaitlistEntry> eligible = appointmentController.cancelAppointment(appointmentId);
+            showCancellationConfirmation(appointmentId);
+
+            if (eligible.isEmpty()) {
+                System.out.println("No waitlisted patients match the freed slot. It is available again.");
+                return;
+            }
+            showEligibleWaitlistedPatients(eligible);
+            offerSlot(cancelled.getSlot().getSlotId(), eligible.get(0));
+
+        } catch (IllegalArgumentException | IllegalStateException e) {
+            showError(e.getMessage());
+        }
+    }
+
+    // Phone offer loop: record each answer and move on to the next candidate after a decline.
+    private static void offerSlot(int slotId, WaitlistEntry candidate) {
+        while (candidate != null) {
+            showNextEligiblePatient(candidate);
+            String answer = readLine("Did the patient accept the slot? (y/n, blank to stop offering): ");
+            if (answer.isEmpty()) {
+                System.out.println("Stopped offering. The slot is available again.");
+                return;
+            }
+
+            if (answer.equalsIgnoreCase("y")) {
+                OfferResult result = waitlistController.recordOfferResponse(candidate.getEntryId(), slotId, true, false);
+                showAppointmentConfirmation(appointmentController.getAppointment(result.getAppointmentId()));
+                return;
+            }
+
+            boolean remove = readLine("Remove the patient from the waitlist? (y/n): ").equalsIgnoreCase("y");
+            OfferResult result = waitlistController.recordOfferResponse(candidate.getEntryId(), slotId, false, remove);
+            candidate = result.getNextCandidate();
+        }
+        System.out.println("No more eligible patients. The slot is available again.");
+    }
+
+    // Closes a confirmed appointment. Fees, insurance and other details go in the free-text notes.
+    private static void closeAppointment() {
+        try {
+            int appointmentId = chooseAppointment();
+            String notes = readLine("Additional notes (optional): ");
+            appointmentController.closeAppointment(appointmentId, notes);
+            showAppointmentClosed(appointmentId);
+        } catch (IllegalArgumentException | IllegalStateException e) {
+            showError(e.getMessage() + " The appointment was not closed.");
+        }
+    }
+
+    private static void recordConsultation() {
+        try {
+            List<MedicalProfessional> professionals = appointmentController.listProfessionals();
+            if (professionals.isEmpty()) {
+                showError("There are no professionals yet. Import availability from CSV (option 4) first.");
+                return;
+            }
+
+            showProfessionals(professionals);
+            consultationController.setCurrentProfessional(readInt("Your professional id: "));
+            int appointmentId = chooseAppointment();
+            String observations = readLine("Observations: ");
+            String diagnosis = readLine("Diagnosis: ");
+            String treatments = readLine("Treatments: ");
+            String followUp = readLine("Follow-up (optional): ");
+
+            int consultationId = consultationController.recordConsultation(appointmentId, observations, diagnosis, treatments, followUp);
+            showSavedConfirmation(consultationId);
+
+        } catch (IllegalArgumentException | IllegalStateException e) {
+            showError(e.getMessage() + " No consultation was saved.");
+        }
+    }
+
+    // The patient waits for a professional, a specialty and/or a date range.
+    private static void addToWaitlist() {
+        try {
+            int patientId = identifyPatient();
+
+            System.out.println("Wait for a professional, a specialty, a date range, or a mix (at least one).");
+            showProfessionals(waitlistController.listProfessionals());
+            Integer professionalId = readOptionalInt("Professional id (blank for any): ");
+            System.out.println("Specialties:");
+            for (Specialty s : waitlistController.listSpecialties()) {
+                System.out.println("  [" + s.getSpecialtyId() + "] " + s.getName());
+            }
+            Integer specialtyId = readOptionalInt("Specialty id (blank for any): ");
+            LocalDate from = readOptionalDate("From date (YYYY-MM-DD, blank for any): ");
+            LocalDate to = readOptionalDate("To date (YYYY-MM-DD, blank for any): ");
+
+            int entryId = waitlistController.addToWaitlist(patientId,
+                    professionalId == null ? 0 : professionalId,
+                    specialtyId == null ? 0 : specialtyId,
+                    from, to);
+            showWaitlistConfirmation(entryId);
+
+        } catch (IllegalArgumentException | IllegalStateException e) {
+            showError(e.getMessage() + " The patient was not added to the waitlist.");
+        }
+    }
+
+    private static void changeWaitlistPriority() {
+        try {
+            if (!showWaitlist()) {
+                return;
+            }
+            int entryId = readInt("Entry id: ");
+            int newPriority = readInt("New priority (1 = highest): ");
+            waitlistController.changeWaitlistPriority(entryId, newPriority);
+            showUpdatedWaitlist(entryId, newPriority);
+        } catch (IllegalArgumentException | IllegalStateException e) {
+            showError(e.getMessage() + " The priority was not changed.");
+        }
+    }
+
     // ==================== Helper methods ====================
+
+    // Opens data/clinic.db and creates the tables the first time.
+    private static Connection openDatabase() {
+        DatabaseConnection database = DatabaseConnection.getInstance();
+        database.initSchema();
+        return database.getConnection();
+    }
+
+    // Finds a patient, lists their appointments, and returns the chosen appointment id.
+    private static int chooseAppointment() {
+        String query = readLine("Search patient by name, phone or RAMQ: ");
+        List<Patient> matches = appointmentController.findPatients(query);
+        if (matches.isEmpty()) {
+            throw new IllegalArgumentException("No patient matches '" + query + "'.");
+        }
+        for (Patient p : matches) {
+            System.out.println("  [" + p.getPatientId() + "] " + p.getFirstName() + " " + p.getLastName() + "  phone " + p.getPhone());
+        }
+        int patientId = readInt("Patient id: ");
+
+        List<Appointment> appointments = appointmentController.getAppointmentsFor(patientId);
+        if (appointments.isEmpty()) {
+            throw new IllegalArgumentException("This patient has no appointments.");
+        }
+        System.out.println("Appointments:");
+        for (Appointment a : appointments) {
+            MedicalProfessional mp = a.getProfessional();
+            System.out.println("  [" + a.getAppointmentId() + "] " + a.getStartTime().toLocalDate() + " "
+                    + a.getStartTime().toLocalTime() + "-" + a.getEndTime().toLocalTime()
+                    + " with " + mp.getTitle() + " " + mp.getFirstName() + " " + mp.getLastName() + "  " + a.getStatus());
+        }
+        return readInt("Appointment id: ");
+    }
+
+    // Prints the entries still on the waitlist. Returns false if there are none.
+    private static boolean showWaitlist() {
+        boolean any = false;
+        System.out.println("Waitlist:");
+        for (WaitlistEntry e : waitlistController.listWaitlist()) {
+            if (e.getStatus() == WaitlistStatus.WAITING || e.getStatus() == WaitlistStatus.OFFERED) {
+                System.out.println("  " + describe(e));
+                any = true;
+            }
+        }
+        if (!any) {
+            System.out.println("  (empty)");
+        }
+        return any;
+    }
+
+    // One line per entry: id, priority, patient, phone, and what they are waiting for.
+    private static String describe(WaitlistEntry e) {
+        String wants = "";
+        if (e.getProfessional() != null) {
+            wants += " " + e.getProfessional().getTitle() + " " + e.getProfessional().getLastName();
+        }
+        if (e.getSpecialty() != null) {
+            wants += " " + e.getSpecialty().getName();
+        }
+        if (e.getStartDate() != null || e.getEndDate() != null) {
+            wants += " from " + (e.getStartDate() == null ? "any" : e.getStartDate())
+                    + " to " + (e.getEndDate() == null ? "any" : e.getEndDate());
+        }
+        return "[" + e.getEntryId() + "] priority " + e.getPriority() + "  "
+                + e.getPatient().getFirstName() + " " + e.getPatient().getLastName()
+                + "  phone " + e.getPatient().getPhone() + "  waiting for:" + wants;
+    }
 
     // Finds an existing patient by name, phone or RAMQ, or registers a new one. Returns the patient id.
     private static int identifyPatient() {
@@ -537,6 +779,39 @@ public final class Terminal {
 
         private static void showExportConfirmation(String filePath, int count) {
         System.out.println("Exported " + count + " appointment(s) to " + filePath + ".");
+    }
+
+    private static void showCancellationConfirmation(int appointmentId) {
+        System.out.println("Appointment " + appointmentId + " cancelled. Its slot is free.");
+    }
+
+    private static void showEligibleWaitlistedPatients(List<WaitlistEntry> eligiblePatients) {
+        System.out.println("Eligible waitlisted patients (" + eligiblePatients.size() + "), best priority first:");
+        for (WaitlistEntry e : eligiblePatients) {
+            System.out.println("  " + describe(e));
+        }
+    }
+
+    private static void showNextEligiblePatient(WaitlistEntry candidate) {
+        System.out.println("Call this patient and offer the slot:");
+        System.out.println("  " + describe(candidate));
+    }
+
+    private static void showAppointmentClosed(int appointmentId) {
+        System.out.println("Appointment " + appointmentId + " closed.");
+    }
+
+    private static void showSavedConfirmation(int consultationId) {
+        System.out.println("Consultation " + consultationId + " saved to the patient's clinical record.");
+    }
+
+    private static void showWaitlistConfirmation(int waitlistEntryId) {
+        System.out.println("Added to the waitlist as entry " + waitlistEntryId + ".");
+    }
+
+    private static void showUpdatedWaitlist(int entryId, int newPriority) {
+        System.out.println("Entry " + entryId + " now has priority " + newPriority + ".");
+        showWaitlist();
     }
 
     

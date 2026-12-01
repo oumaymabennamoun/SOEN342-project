@@ -20,6 +20,7 @@ public class Appointment {
     private final AvailabilitySlot slot;            // 1
     private final Referral referral;                // 0..1
     private final List<ResourceAllocation> allocations = new ArrayList<>();
+    private Consultation consultation;              // 0..1
     
 
     public Appointment(Patient patient, MedicalProfessional professional, AvailabilitySlot slot, String reason, Referral referral) {
@@ -38,6 +39,23 @@ public class Appointment {
         this.endTime = end;
         this.reason = reason;
         this.referral=referral;
+    }
+
+    // Used by the mappers to rebuild a saved appointment from the database.
+    public Appointment(int appointmentId, Patient patient, MedicalProfessional professional, AvailabilitySlot slot, String reason,
+                       Referral referral, AppointmentStatus status, String additionalNotes, Consultation consultation) {
+        this.appointmentId = appointmentId;
+        this.patient = patient;
+        this.professional = professional;
+        this.slot = slot;
+        this.startTime = slot.getDate().atTime(slot.getStartTime());
+        this.endTime = slot.getDate().atTime(slot.getEndTime());
+        this.reason = reason;
+        this.referral = referral;
+        this.status = status;
+        this.additionalNotes = additionalNotes;
+        this.consultation = consultation;
+        nextId = Math.max(nextId, appointmentId + 1);
     }
 
     public void confirm() {
@@ -66,6 +84,23 @@ public class Appointment {
         return startTime.isBefore(other.endTime) && other.startTime.isBefore(endTime);
     }
 
+    // A consultation can be recorded once, for a confirmed appointment.
+    public boolean isValidForConsultation() {
+        return status == AppointmentStatus.CONFIRMED && consultation == null;
+    }
+
+    public Consultation makeConsultation(String observations, String diagnosis, String treatments, String followUp, MedicalProfessional professional) {
+        if (!isValidForConsultation()) {
+            throw new IllegalStateException("Appointment " + appointmentId + " is not open for a consultation.");
+        }
+        //only the appointment's professional can record its consultation
+        if (professional != this.professional) {
+            throw new IllegalArgumentException("Only the appointment's professional can record this consultation.");
+        }
+        consultation = new Consultation(observations, diagnosis, treatments, followUp, professional);
+        return consultation;
+    }
+
     public void allocate(Resource resource, int quantity) {
         if (quantity < 1) {
             throw new IllegalArgumentException("Quantity must be at least 1.");
@@ -77,6 +112,10 @@ public class Appointment {
         ResourceAllocation allocation = new ResourceAllocation(this, resource, quantity);
         allocations.add(allocation);
         resource.addAllocation(allocation);
+    }
+
+    public Consultation getConsultation() {
+        return consultation;
     }
 
     public Referral getReferral() {
@@ -110,6 +149,10 @@ public class Appointment {
     }
     public AppointmentStatus getStatus() {
         return status;
+    }
+
+    public String getAdditionalNotes() {
+        return additionalNotes;
     }
 
     public String getReason() {

@@ -5,13 +5,52 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import model.Patient;
+import model.Referral;
+import database.PatientMapper;
 
 public class PatientCatalog {
 
     private final Map<Integer, Patient> patients = new LinkedHashMap<>();
+    private final PatientMapper mapper; // null = kept in memory only (nothing is saved)
+
+    public PatientCatalog() {
+        this(null);
+    }
+
+    // Loads everything already saved in the database.
+    public PatientCatalog(PatientMapper mapper) {
+        this.mapper = mapper;
+        if (mapper != null) {
+            for (Patient x : mapper.findAll()) {
+                patients.put(x.getPatientId(), x);
+            }
+        }
+    }
 
     public void add(Patient patient) {
+        if (mapper != null) {
+            mapper.insert(patient);
+        }
         patients.put(patient.getPatientId(), patient);
+    }
+
+    // Saves the patient with their referrals and insurances (call after changing them).
+    public void save(Patient patient) {
+        if (mapper != null) {
+            mapper.update(patient);
+        }
+    }
+
+    // Returns null if no patient has a referral with that id.
+    public Referral findReferral(int referralId) {
+        for (Patient p : patients.values()) {
+            for (Referral r : p.getReferrals()) {
+                if (r.getReferralId() == referralId) {
+                    return r;
+                }
+            }
+        }
+        return null;
     }
 
     // Returns null if there is no patient with that id.
