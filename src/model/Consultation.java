@@ -15,6 +15,10 @@ public class Consultation {
     private final MedicalProfessional professional; // 1
 
     public Consultation(String observations, String diagnosis, String treatments, String followUp, MedicalProfessional professional) {
+        //every consultation must identify a professional
+        if (professional == null) {
+            throw new IllegalArgumentException("A consultation must identify a professional.");
+        }
         this.consultationId = nextId++;
         this.dateTime = LocalDateTime.now();
         this.observations = observations;

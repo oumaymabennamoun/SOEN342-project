@@ -21,6 +21,13 @@ public class ClinicalRecord {
         this.createdAt = LocalDateTime.now();
     }
 
+    public void addEntry(Consultation consultation) {
+        if (consultation == null) {
+            throw new IllegalArgumentException("A consultation is required.");
+        }
+        consultations.add(consultation);
+    }
+
     public int getRecordId() {
         return recordId;
     }

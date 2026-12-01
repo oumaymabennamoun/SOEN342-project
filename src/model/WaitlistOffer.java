@@ -12,10 +12,35 @@ public class WaitlistOffer {
     private final AvailabilitySlot slot; // 1
 
     public WaitlistOffer(AvailabilitySlot slot) {
+        //an offer must be for a slot
+        if (slot == null) {
+            throw new IllegalArgumentException("An offer must be for an availability slot.");
+        }
         this.offerId = nextId++;
         this.offerDate = LocalDateTime.now();
         this.outcome = OfferOutcome.PENDING;
         this.slot = slot;
+    }
+
+    public void accept() {
+        requirePending();
+        outcome = OfferOutcome.ACCEPTED;
+    }
+
+    public void decline() {
+        requirePending();
+        outcome = OfferOutcome.DECLINED;
+    }
+
+    public boolean isPending() {
+        return outcome == OfferOutcome.PENDING;
+    }
+
+    // Throws if the patient already answered this offer.
+    private void requirePending() {
+        if (!isPending()) {
+            throw new IllegalStateException("Offer " + offerId + " was already answered.");
+        }
     }
 
     public int getOfferId() {
