@@ -34,6 +34,18 @@ public class MedicalProfessional {
         this.specialty = specialty;
     }
 
+    // Used by the mappers to rebuild a saved professional from the database.
+    public MedicalProfessional(int professionalId, String firstName, String lastName, String title, String phone, String licenseNumber, Specialty specialty) {
+        this.professionalId = professionalId;
+        this.firstName = firstName;
+        this.lastName = lastName;
+        this.title = title;
+        this.phone = phone;
+        this.licenseNumber = licenseNumber;
+        this.specialty = specialty;
+        nextId = Math.max(nextId, professionalId + 1);
+    }
+
     public AvailabilitySlot getSlot(int slotId) {
         for (AvailabilitySlot s : slots) {
             if (s.getSlotId() == slotId) {

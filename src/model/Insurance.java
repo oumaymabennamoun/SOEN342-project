@@ -16,6 +16,15 @@ public class Insurance {
         this.provider = provider;
     }
 
+    // Used by the mappers to rebuild a saved insurance from the database.
+    public Insurance(int insuranceId, String insuranceNumber, String type, String provider) {
+        this.insuranceId = insuranceId;
+        this.insuranceNumber = insuranceNumber;
+        this.type = type;
+        this.provider = provider;
+        nextId = Math.max(nextId, insuranceId + 1);
+    }
+
     public int getInsuranceId() {
         return insuranceId;
     }

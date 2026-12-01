@@ -23,6 +23,16 @@ public class AvailabilitySlot {
         this.status = AvailabilityStatus.AVAILABLE;
     }
 
+    // Used by the mappers to rebuild a saved slot from the database.
+    public AvailabilitySlot(int slotId, LocalDate date, LocalTime startTime, LocalTime endTime, AvailabilityStatus status) {
+        this.slotId = slotId;
+        this.date = date;
+        this.startTime = startTime;
+        this.endTime = endTime;
+        this.status = status;
+        nextId = Math.max(nextId, slotId + 1);
+    }
+
     public boolean isAvailable() {
         return status == AvailabilityStatus.AVAILABLE;
     }

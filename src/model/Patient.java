@@ -30,6 +30,19 @@ public class Patient {
         this.clinicalRecord = new ClinicalRecord("GENERAL", "");
     }
 
+    // Used by the mappers to rebuild a saved patient from the database.
+    public Patient(int patientId, String firstName, String lastName, LocalDate dateOfBirth, String phone, String address, String ramqNumber, ClinicalRecord clinicalRecord) {
+        this.patientId = patientId;
+        this.firstName = firstName;
+        this.lastName = lastName;
+        this.dateOfBirth = dateOfBirth;
+        this.phone = phone;
+        this.address = address;
+        this.ramqNumber = ramqNumber;
+        this.clinicalRecord = clinicalRecord;
+        nextId = Math.max(nextId, patientId + 1);
+    }
+
     public Referral makeReferral(MedicalProfessional referrer, MedicalProfessional requestedProfessional,Specialty requestedSpecialty, String clinicalReason, String priority, String details) {
         Referral r = new Referral(referrer, requestedProfessional, requestedSpecialty, clinicalReason, priority, details);
         addReferral(r);

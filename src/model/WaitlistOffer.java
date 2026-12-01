@@ -22,6 +22,15 @@ public class WaitlistOffer {
         this.slot = slot;
     }
 
+    // Used by the mappers to rebuild a saved offer from the database.
+    public WaitlistOffer(int offerId, LocalDateTime offerDate, OfferOutcome outcome, AvailabilitySlot slot) {
+        this.offerId = offerId;
+        this.offerDate = offerDate;
+        this.outcome = outcome;
+        this.slot = slot;
+        nextId = Math.max(nextId, offerId + 1);
+    }
+
     public void accept() {
         requirePending();
         outcome = OfferOutcome.ACCEPTED;

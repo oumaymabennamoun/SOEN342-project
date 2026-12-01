@@ -45,6 +45,22 @@ public class WaitlistEntry {
         this.status = WaitlistStatus.WAITING;
     }
 
+    // Used by the mappers to rebuild a saved waitlist entry from the database.
+    public WaitlistEntry(int entryId, LocalDate requestDate, int priority, WaitlistStatus status, LocalDate startDate, LocalDate endDate,
+                         Patient patient, MedicalProfessional professional, Specialty specialty, List<WaitlistOffer> offers) {
+        this.entryId = entryId;
+        this.requestDate = requestDate;
+        this.priority = priority;
+        this.status = status;
+        this.startDate = startDate;
+        this.endDate = endDate;
+        this.patient = patient;
+        this.professional = professional;
+        this.specialty = specialty;
+        this.offers.addAll(offers);
+        nextId = Math.max(nextId, entryId + 1);
+    }
+
     public void changePriority(int newPriority) {
         if (newPriority < 1) {
             throw new IllegalArgumentException("Priority must be 1 or more.");

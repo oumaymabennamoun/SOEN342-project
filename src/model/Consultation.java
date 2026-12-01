@@ -28,6 +28,18 @@ public class Consultation {
         this.professional = professional;
     }
 
+    // Used by the mappers to rebuild a saved consultation from the database.
+    public Consultation(int consultationId, LocalDateTime dateTime, String observations, String diagnosis, String treatments, String followUp, MedicalProfessional professional) {
+        this.consultationId = consultationId;
+        this.dateTime = dateTime;
+        this.observations = observations;
+        this.diagnosis = diagnosis;
+        this.treatments = treatments;
+        this.followUp = followUp;
+        this.professional = professional;
+        nextId = Math.max(nextId, consultationId + 1);
+    }
+
     public int getConsultationId() {
         return consultationId;
     }

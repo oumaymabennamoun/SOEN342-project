@@ -18,6 +18,14 @@ public class Specialty {
         this.referralRequired = referralRequired;
     }
 
+    // Used by the mappers to rebuild a saved specialty from the database.
+    public Specialty(int specialtyId, String name, boolean referralRequired) {
+        this.specialtyId = specialtyId;
+        this.name = name;
+        this.referralRequired = referralRequired;
+        nextId = Math.max(nextId, specialtyId + 1);
+    }
+
     public boolean requiresReferral() {
         return referralRequired;
     }

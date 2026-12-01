@@ -19,6 +19,14 @@ public class Resource {
         this.type = type;
     }
 
+    // Used by the mappers to rebuild a saved resource from the database.
+    public Resource(int resourceId, String name, ResourceType type) {
+        this.resourceId = resourceId;
+        this.name = name;
+        this.type = type;
+        nextId = Math.max(nextId, resourceId + 1);
+    }
+
     public boolean isAvailable(LocalDateTime start, LocalDateTime end) {
         for (ResourceAllocation al : allocations) {
             Appointment a = al.getAppointment();

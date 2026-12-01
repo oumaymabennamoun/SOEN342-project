@@ -41,6 +41,23 @@ public class Appointment {
         this.referral=referral;
     }
 
+    // Used by the mappers to rebuild a saved appointment from the database.
+    public Appointment(int appointmentId, Patient patient, MedicalProfessional professional, AvailabilitySlot slot, String reason,
+                       Referral referral, AppointmentStatus status, String additionalNotes, Consultation consultation) {
+        this.appointmentId = appointmentId;
+        this.patient = patient;
+        this.professional = professional;
+        this.slot = slot;
+        this.startTime = slot.getDate().atTime(slot.getStartTime());
+        this.endTime = slot.getDate().atTime(slot.getEndTime());
+        this.reason = reason;
+        this.referral = referral;
+        this.status = status;
+        this.additionalNotes = additionalNotes;
+        this.consultation = consultation;
+        nextId = Math.max(nextId, appointmentId + 1);
+    }
+
     public void confirm() {
         status = AppointmentStatus.CONFIRMED;
     }
@@ -132,6 +149,10 @@ public class Appointment {
     }
     public AppointmentStatus getStatus() {
         return status;
+    }
+
+    public String getAdditionalNotes() {
+        return additionalNotes;
     }
 
     public String getReason() {

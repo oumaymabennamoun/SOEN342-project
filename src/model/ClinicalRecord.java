@@ -21,6 +21,16 @@ public class ClinicalRecord {
         this.createdAt = LocalDateTime.now();
     }
 
+    // Used by the mappers to rebuild a saved clinical record from the database.
+    public ClinicalRecord(int recordId, String recordType, String content, LocalDateTime createdAt, List<Consultation> consultations) {
+        this.recordId = recordId;
+        this.recordType = recordType;
+        this.content = content;
+        this.createdAt = createdAt;
+        this.consultations.addAll(consultations);
+        nextId = Math.max(nextId, recordId + 1);
+    }
+
     public void addEntry(Consultation consultation) {
         if (consultation == null) {
             throw new IllegalArgumentException("A consultation is required.");
