@@ -107,6 +107,10 @@ public class AppointmentController {
         return appointmentCatalog.getAppointment(appointmentId);
     }
 
+    public List<Appointment> getAppointmentsFor(int patientId) {
+        return appointmentCatalog.getAppointmentsFor(requirePatient(patientId));
+    }
+
     public List<MedicalProfessional> listProfessionals() {
         return professionalCatalog.getAll();
     }

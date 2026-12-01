@@ -107,6 +107,14 @@ public class WaitlistController {
         return new OfferResult(0, nextCandidate(slot));
     }
 
+    public List<MedicalProfessional> listProfessionals() {
+        return professionalCatalog.getAll();
+    }
+
+    public List<Specialty> listSpecialties() {
+        return specialtyCatalog.getAll();
+    }
+
     public List<WaitlistEntry> listWaitlist() {
         return waitlistCatalog.getAll();
     }

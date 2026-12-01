@@ -45,6 +45,18 @@ public class AppointmentCatalog {
         return appointments.get(appointmentId);
     }
 
+    // All appointments of this patient, earliest first.
+    public List<Appointment> getAppointmentsFor(Patient patient) {
+        List<Appointment> result = new ArrayList<>();
+        for (Appointment a : appointments.values()) {
+            if (a.getPatient() == patient) {
+                result.add(a);
+            }
+        }
+        result.sort(Comparator.comparing(Appointment::getStartTime));
+        return result;
+    }
+
     public boolean isProfessionalFree(MedicalProfessional professional, LocalDateTime start, LocalDateTime end) {
         for (Appointment a : appointments.values()) {
             if (a.getProfessional().equals(professional)
