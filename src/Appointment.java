@@ -1,4 +1,6 @@
 import java.time.LocalDateTime;
+import java.util.ArrayList;
+import java.util.List;
 
 public class Appointment {
 
@@ -13,8 +15,11 @@ public class Appointment {
     private final Patient patient;                  // 1
     private final MedicalProfessional professional; // 1
     private final AvailabilitySlot slot;            // 1
+    private final Referral referral;                // 0..1
+    private final List<ResourceAllocation> allocations = new ArrayList<>();
+    
 
-    public Appointment(Patient patient, MedicalProfessional professional, AvailabilitySlot slot, String reason) {
+    public Appointment(Patient patient, MedicalProfessional professional, AvailabilitySlot slot, String reason, Referral referral) {
         LocalDateTime start = slot.getDate().atTime(slot.getStartTime());
         LocalDateTime end = slot.getDate().atTime(slot.getEndTime());
 
@@ -29,6 +34,7 @@ public class Appointment {
         this.startTime = start;
         this.endTime = end;
         this.reason = reason;
+        this.referral=referral;
     }
 
     public void confirm() {
@@ -55,6 +61,27 @@ public class Appointment {
 
     public boolean overlaps(Appointment other) {
         return startTime.isBefore(other.endTime) && other.startTime.isBefore(endTime);
+    }
+
+    public void allocate(Resource resource, int quantity) {
+        if (quantity < 1) {
+            throw new IllegalArgumentException("Quantity must be at least 1.");
+        }
+        //no resource may be double booked
+        if (!resource.isAvailable(startTime, endTime)) {
+            throw new IllegalStateException(resource.getName() + " is already booked at that time.");
+        }
+        ResourceAllocation allocation = new ResourceAllocation(this, resource, quantity);
+        allocations.add(allocation);
+        resource.addAllocation(allocation);
+    }
+
+    public Referral getReferral() {
+        return referral;
+    }
+
+    public List<ResourceAllocation> getAllocations() {
+        return new ArrayList<>(allocations);
     }
 
     public int getAppointmentId() {
