@@ -1,0 +1,80 @@
+package model;
+
+import java.time.LocalDate;
+import java.util.ArrayList;
+import java.util.List;
+
+public class Patient {
+
+    private static int nextId = 1;
+
+    private final int patientId;
+    private final String firstName;
+    private final String lastName;
+    private final LocalDate dateOfBirth; 
+    private final String phone;
+    private final String address;        
+    private final String ramqNumber;     
+    private final List<Referral> referrals=new ArrayList<>();
+
+    public Patient(String firstName, String lastName, LocalDate dateOfBirth, String phone, String address, String ramqNumber) {
+        this.patientId = nextId++;
+        this.firstName = firstName;
+        this.lastName = lastName;
+        this.dateOfBirth = dateOfBirth;
+        this.phone = phone;
+        this.address = address;
+        this.ramqNumber = ramqNumber;
+    }
+
+    public Referral makeReferral(MedicalProfessional referrer, MedicalProfessional requestedProfessional,Specialty requestedSpecialty, String clinicalReason, String priority, String details) {
+        Referral r = new Referral(referrer, requestedProfessional, requestedSpecialty, clinicalReason, priority, details);
+        addReferral(r);
+        return r;
+    }
+
+    public void addReferral(Referral referral) {
+        referrals.add(referral);
+    }
+
+    public boolean hasValidReferral(Specialty specialty) {
+        for (Referral r : referrals) {
+            if ("ACTIVE".equals(r.getStatus()) && r.coversSpecialty(specialty)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    public List<Referral> getReferrals() {
+        return new ArrayList<>(referrals);
+    }
+
+    public int getPatientId() {
+        return patientId;
+    }
+
+    public String getFirstName() {
+        return firstName;
+    }
+
+    public String getLastName() {
+        return lastName;
+    }
+
+    public LocalDate getDateOfBirth() {
+        return dateOfBirth;
+    }
+
+    public String getPhone() {
+        return phone;
+    }
+
+    public String getAddress() {
+        return address;
+    }
+
+    public String getRamqNumber() {
+        return ramqNumber;
+    }
+}

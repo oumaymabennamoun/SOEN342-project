@@ -1,3 +1,4 @@
+
 import java.time.DayOfWeek;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
@@ -9,6 +10,26 @@ import java.util.Scanner;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Set;
+import calendar.ExportCriteria;
+import calendar.ExportType;
+import calendar.ICal4jCalendarGateway;
+import catalog.AppointmentCatalog;
+import catalog.MedicalProfessionalCatalog;
+import catalog.PatientCatalog;
+import catalog.SpecialtyCatalog;
+import controller.AppointmentController;
+import controller.AvailabilityController;
+import controller.CalendarExportController;
+import controller.ReferralController;
+import csv.AvailabilityCsvExporter;
+import csv.AvailabilityCsvImporter;
+import model.Appointment;
+import model.AvailabilitySlot;
+import model.MedicalProfessional;
+import model.Patient;
+import model.RecurrencePattern;
+import model.SearchCriteria;
+import model.Specialty;
 
 public final class Terminal {
 
