@@ -16,6 +16,8 @@ public class Patient {
     private final String address;        
     private final String ramqNumber;     
     private final List<Referral> referrals=new ArrayList<>();
+    private final List<Insurance> insurances = new ArrayList<>(); // 0..*
+    private final ClinicalRecord clinicalRecord;                    // 1
 
     public Patient(String firstName, String lastName, LocalDate dateOfBirth, String phone, String address, String ramqNumber) {
         this.patientId = nextId++;
@@ -25,6 +27,7 @@ public class Patient {
         this.phone = phone;
         this.address = address;
         this.ramqNumber = ramqNumber;
+        this.clinicalRecord = new ClinicalRecord("GENERAL", "");
     }
 
     public Referral makeReferral(MedicalProfessional referrer, MedicalProfessional requestedProfessional,Specialty requestedSpecialty, String clinicalReason, String priority, String details) {
@@ -44,6 +47,25 @@ public class Patient {
             }
         }
         return false;
+    }
+
+    public void addInsurance(Insurance insurance) {
+        if (insurance == null) {
+            throw new IllegalArgumentException("Insurance details are required.");
+        }
+        insurances.add(insurance);
+    }
+
+    public void updateClinicalRecord(Consultation consultation) {
+        clinicalRecord.addEntry(consultation);
+    }
+
+    public List<Insurance> getInsurances() {
+        return new ArrayList<>(insurances);
+    }
+
+    public ClinicalRecord getClinicalRecord() {
+        return clinicalRecord;
     }
 
     public List<Referral> getReferrals() {
