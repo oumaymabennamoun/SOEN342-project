@@ -67,7 +67,7 @@ public class AppointmentController {
             throw new IllegalStateException("Slot " + slotId + " is no longer available.");
         }
 
-        Appointment a = appointmentCatalog.makeAppointment(p, mp, s, reason.trim());
+        Appointment a = appointmentCatalog.makeAppointment(p, mp, s, reason.trim(), null);
         a.confirm();
 
         selectedProfessional = null;
