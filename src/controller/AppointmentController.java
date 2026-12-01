@@ -5,24 +5,28 @@ import java.util.List;
 import catalog.AppointmentCatalog;
 import catalog.MedicalProfessionalCatalog;
 import catalog.PatientCatalog;
+import catalog.WaitlistCatalog;
 import model.Appointment;
 import model.AvailabilitySlot;
 import model.MedicalProfessional;
 import model.Patient;
+import model.WaitlistEntry;
 
 public class AppointmentController {
 
     private final PatientCatalog patientCatalog;
     private final MedicalProfessionalCatalog professionalCatalog;
     private final AppointmentCatalog appointmentCatalog;
+    private final WaitlistCatalog waitlistCatalog;
 
     private MedicalProfessional selectedProfessional;
     private AvailabilitySlot selectedSlot;
 
-    public AppointmentController(PatientCatalog patientCatalog, MedicalProfessionalCatalog professionalCatalog, AppointmentCatalog appointmentCatalog) {
+    public AppointmentController(PatientCatalog patientCatalog, MedicalProfessionalCatalog professionalCatalog, AppointmentCatalog appointmentCatalog, WaitlistCatalog waitlistCatalog) {
         this.patientCatalog = patientCatalog;
         this.professionalCatalog = professionalCatalog;
         this.appointmentCatalog = appointmentCatalog;
+        this.waitlistCatalog = waitlistCatalog;
     }
 
     // SD_UC01a: finds the patient and professional, remembers the professional,
@@ -84,6 +88,20 @@ public class AppointmentController {
         return a.getAppointmentId();
     }
 
+    // Cancels the appointment, frees its slot, and returns the waitlisted
+    // patients who are eligible for that slot (best priority first).
+    public List<WaitlistEntry> cancelAppointment(int appointmentId) {
+        Appointment a = requireAppointment(appointmentId);
+        appointmentCatalog.cancel(appointmentId);
+        return waitlistCatalog.findEligible(a.getSlot(), a.getProfessional());
+    }
+
+    // Closes a confirmed appointment with the staff's free-text notes.
+    public void closeAppointment(int appointmentId, String additionalNotes) {
+        Appointment a = requireAppointment(appointmentId);
+        a.close(additionalNotes);
+    }
+
     // Returns null if there is no appointment with that id.
     public Appointment getAppointment(int appointmentId) {
         return appointmentCatalog.getAppointment(appointmentId);
@@ -117,6 +135,15 @@ public class AppointmentController {
         Patient p = new Patient(firstName.trim(), lastName.trim(), null, phone.trim(), null, ramq);
         patientCatalog.add(p);
         return p.getPatientId();
+    }
+
+    // Throws if there is no appointment with that id.
+    private Appointment requireAppointment(int appointmentId) {
+        Appointment a = appointmentCatalog.getAppointment(appointmentId);
+        if (a == null) {
+            throw new IllegalArgumentException("No appointment with id " + appointmentId + ".");
+        }
+        return a;
     }
 
     // Throws if there is no patient with that id.

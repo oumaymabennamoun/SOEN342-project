@@ -17,6 +17,7 @@ import catalog.AppointmentCatalog;
 import catalog.MedicalProfessionalCatalog;
 import catalog.PatientCatalog;
 import catalog.SpecialtyCatalog;
+import catalog.WaitlistCatalog;
 import controller.AppointmentController;
 import controller.AvailabilityController;
 import controller.CalendarExportController;
@@ -38,7 +39,8 @@ public final class Terminal {
     private static final PatientCatalog patientCatalog = new PatientCatalog();
     private static final MedicalProfessionalCatalog professionalCatalog = new MedicalProfessionalCatalog();
     private static final AppointmentCatalog appointmentCatalog = new AppointmentCatalog();
-    private static final AppointmentController appointmentController = new AppointmentController(patientCatalog, professionalCatalog, appointmentCatalog);
+    private static final WaitlistCatalog waitlistCatalog = new WaitlistCatalog();
+    private static final AppointmentController appointmentController = new AppointmentController(patientCatalog, professionalCatalog, appointmentCatalog, waitlistCatalog);
     private static final SpecialtyCatalog specialtyCatalog = new SpecialtyCatalog();
     private static final AvailabilityController availabilityController = new AvailabilityController(professionalCatalog, specialtyCatalog, new AvailabilityCsvImporter(),new AvailabilityCsvExporter() {
     });
