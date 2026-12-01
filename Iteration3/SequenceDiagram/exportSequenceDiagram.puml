@@ -1,60 +1,65 @@
 @startuml
-title Sample export: export a professional's calendar to iCalendar (.ics)
 
+actor "Administrative Staff" as U
 boundary "<u>:Terminal</u>" as T
+participant "<u>criteria:ExportCriteria</u>" as CR
 participant "<u>:CalendarExportController</u>" as EC
 participant "<u>:MedicalProfessionalCatalog</u>" as MPC
-collections "<u>:MedicalProfessional</u>" as MPs
-participant "<u>mp:MedicalProfessional</u>" as MP
 participant "<u>:AppointmentCatalog</u>" as AC
-collections "<u>:Appointment</u>" as As
 participant "<u>a:Appointment</u>" as A
 participant "<u>ev:CalendarEvent</u>" as EV
-participant "<u>:ICalGateway</u>" as GW
+participant "<u>:ICal4jCalendarGateway</u>" as GW
+participant "<u>:iCal4j library</u>" as LIB <<external>>
 
-[-> T : export calendar request
-T -> EC : exportProfessionalCalendar(professionalId, startDate, filePath)
+U -> T : export calendar request
+create CR
+T -> CR : create(PROFESSIONAL, professionalId, startDate)
+T -> EC : exportAppointments(criteria, filePath)
 
-opt startDate is not specified
-  EC -> EC : startDate := today()
-end
-
-EC -> MPC : mp := getProfessional(professionalId)
-MPC -> MPs : mp := find(professionalId)
-MPs --> MPC : mp
+EC -> MPC : mp := getProfessional(criteria.professionalId)
 MPC --> EC : mp
 
 alt professional found
-  EC -> AC : appts := getAppointmentsFor(mp, startDate)
-  AC -> As : appts := findByProfessional(mp, startDate)
-  As --> AC : appts
+  EC -> AC : appts := findForExport(criteria)
+  loop for each appointment a in catalog
+    AC -> CR : ok := matches(a)
+    CR -> CR : effectiveStartDate()
+    CR --> AC : ok
+    opt ok and a.status != CANCELLED
+      AC -> AC : appts.add(a)
+    end
+  end
   AC --> EC : appts
 
+  EC -> CR : includeNames := includesPatientNames()
+  CR --> EC : includeNames (false)
+
+  EC -> EC : events := toEvents(appts, includeNames)
   loop for each a in appts
-    EC -> A : cancelled := isCancelled()
-    A --> EC : cancelled
-    opt not cancelled
-      EC -> A : ev := toCalendarEvent(includePatientName = false)
-      create EV
-      A -> EV : create(title, startDateTime, endDateTime)
-      EV --> A : ev
-      A --> EC : ev
-      EC -> EC : events.add(ev)
-    end
+    EC -> A : ev := toCalendarEvent(includeNames)
+    create EV
+    A -> EV : create(uid, summary, startTime, endTime, location, description)
+    EV --> A : ev
+    A --> EC : ev
   end
 
   alt events is empty
     EC --> T : <<exception>> No appointments to export
     T -> T : showError("No appointments to export")
   else events is not empty
-    EC -> GW : count := exportCalendar(events, filePath)
-    GW -> GW : buildCalendar(events)
-    GW -> GW : writeIcsFile(filePath)
+    EC -> GW : count := export(events, filePath)
+    loop for each ev in events
+      GW -> GW : vevent := toVEvent(ev)
+      GW -> LIB : add(vevent)
+    end
+    GW -> LIB : output(calendar, filePath)
     alt file written
+      LIB --> GW : ok
       GW --> EC : count
       EC --> T : count
       T -> T : showExportConfirmation(filePath, count)
     else file cannot be written
+      LIB --> GW : <<exception>> IOException
       GW --> EC : <<exception>> IOException
       EC --> T : <<exception>> File cannot be written
       T -> T : showError("File cannot be written")
