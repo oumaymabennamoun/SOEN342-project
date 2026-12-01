@@ -1,4 +1,5 @@
 public enum ResourceType {
     ROOM,
-    EQUIPMENT
+    EQUIPMENT,
+    ROLE
 }
