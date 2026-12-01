@@ -69,7 +69,7 @@ public final class Terminal {
                     input.close();
                     return;
                 default:
-                    System.out.println("Invalid choice. Enter a number from 0 to 5.");
+                    System.out.println("Invalid choice. Enter a number from 0 to 7.");
                     break;
             }
         }
