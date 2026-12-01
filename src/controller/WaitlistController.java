@@ -68,6 +68,7 @@ public class WaitlistController {
             throw new IllegalStateException("Waitlist entry " + entryId + " is no longer on the waitlist.");
         }
         entry.changePriority(newPriority);
+        waitlistCatalog.save(entry);
     }
 
     // Records the patient's answer to the phone offer for the freed slot.
@@ -95,6 +96,8 @@ public class WaitlistController {
             Appointment a = appointmentCatalog.makeAppointment(entry.getPatient(), slot.getProfessional(), slot, "Booked from waitlist", null);
             a.confirm();
             entry.markBooked();
+            appointmentCatalog.save(a);
+            waitlistCatalog.save(entry);
             return new OfferResult(a.getAppointmentId(), null);
         }
 
@@ -103,6 +106,7 @@ public class WaitlistController {
             waitlistCatalog.remove(entryId);
         } else {
             entry.markWaiting();
+            waitlistCatalog.save(entry);
         }
         return new OfferResult(0, nextCandidate(slot));
     }

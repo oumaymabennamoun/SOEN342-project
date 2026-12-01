@@ -8,14 +8,40 @@ import java.util.Map;
 import model.AvailabilitySlot;
 import model.MedicalProfessional;
 import model.WaitlistEntry;
+import persistence.WaitlistMapper;
 
 public class WaitlistCatalog {
 
     private final Map<Integer, WaitlistEntry> entries = new LinkedHashMap<>();
+    private final WaitlistMapper mapper; // null = kept in memory only (nothing is saved)
+
+    public WaitlistCatalog() {
+        this(null);
+    }
+
+    // Loads everything already saved in the database.
+    public WaitlistCatalog(WaitlistMapper mapper) {
+        this.mapper = mapper;
+        if (mapper != null) {
+            for (WaitlistEntry x : mapper.findAll()) {
+                entries.put(x.getEntryId(), x);
+            }
+        }
+    }
 
     public int add(WaitlistEntry entry) {
+        if (mapper != null) {
+            mapper.insert(entry);
+        }
         entries.put(entry.getEntryId(), entry);
         return entry.getEntryId();
+    }
+
+    // Saves the entry and its offers (call after every change).
+    public void save(WaitlistEntry entry) {
+        if (mapper != null) {
+            mapper.update(entry);
+        }
     }
 
     // Returns null if there is no entry with that id.
@@ -51,6 +77,7 @@ public class WaitlistCatalog {
             throw new IllegalArgumentException("No waitlist entry with id " + entryId + ".");
         }
         e.remove();
+        save(e);
     }
 
     public List<WaitlistEntry> getAll() {

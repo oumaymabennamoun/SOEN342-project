@@ -10,12 +10,14 @@ import java.util.Scanner;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Set;
+import java.sql.Connection;
 import calendar.ExportCriteria;
 import calendar.ExportType;
 import calendar.ICal4jCalendarGateway;
 import catalog.AppointmentCatalog;
 import catalog.MedicalProfessionalCatalog;
 import catalog.PatientCatalog;
+import catalog.ResourceCatalog;
 import catalog.SpecialtyCatalog;
 import catalog.WaitlistCatalog;
 import controller.AppointmentController;
@@ -36,17 +38,35 @@ import model.SearchCriteria;
 import model.Specialty;
 import model.WaitlistEntry;
 import model.WaitlistStatus;
+import persistence.AppointmentMapper;
+import persistence.DatabaseConnection;
+import persistence.MedicalProfessionalMapper;
+import persistence.PatientMapper;
+import persistence.ResourceMapper;
+import persistence.SpecialtyMapper;
+import persistence.WaitlistMapper;
 
 public final class Terminal {
 
-    // Shared in-memory state for one run.
     private static final Scanner input = new Scanner(System.in);
-    private static final PatientCatalog patientCatalog = new PatientCatalog();
-    private static final MedicalProfessionalCatalog professionalCatalog = new MedicalProfessionalCatalog();
-    private static final AppointmentCatalog appointmentCatalog = new AppointmentCatalog();
-    private static final WaitlistCatalog waitlistCatalog = new WaitlistCatalog();
+
+    // Catalogs load everything saved in data/clinic.db and save every change back to it.
+    // The order matters: each catalog can only point to objects loaded before it.
+    private static final Connection db = openDatabase();
+    private static final SpecialtyCatalog specialtyCatalog = new SpecialtyCatalog(new SpecialtyMapper(db));
+    private static final MedicalProfessionalCatalog professionalCatalog = new MedicalProfessionalCatalog(
+            new MedicalProfessionalMapper(db, specialtyCatalog::getSpecialty));
+    private static final PatientCatalog patientCatalog = new PatientCatalog(
+            new PatientMapper(db, professionalCatalog::getProfessional, specialtyCatalog::getSpecialty));
+    private static final ResourceCatalog resourceCatalog = new ResourceCatalog(new ResourceMapper(db));
+    private static final AppointmentCatalog appointmentCatalog = new AppointmentCatalog(
+            new AppointmentMapper(db, patientCatalog::getPatient, professionalCatalog::getProfessional,
+                    professionalCatalog::findSlot, patientCatalog::findReferral, resourceCatalog::getResource));
+    private static final WaitlistCatalog waitlistCatalog = new WaitlistCatalog(
+            new WaitlistMapper(db, patientCatalog::getPatient, professionalCatalog::getProfessional,
+                    specialtyCatalog::getSpecialty, professionalCatalog::findSlot));
+
     private static final AppointmentController appointmentController = new AppointmentController(patientCatalog, professionalCatalog, appointmentCatalog, waitlistCatalog);
-    private static final SpecialtyCatalog specialtyCatalog = new SpecialtyCatalog();
     private static final AvailabilityController availabilityController = new AvailabilityController(professionalCatalog, specialtyCatalog, new AvailabilityCsvImporter(),new AvailabilityCsvExporter() {
     });
     private static final ReferralController referralController = new ReferralController(patientCatalog, professionalCatalog, specialtyCatalog);
@@ -116,6 +136,7 @@ public final class Terminal {
                     break;
                 case "0":
                     System.out.println("Goodbye.");
+                    DatabaseConnection.getInstance().close();
                     input.close();
                     return;
                 default:
@@ -464,6 +485,13 @@ public final class Terminal {
     }
 
     // ==================== Helper methods ====================
+
+    // Opens data/clinic.db and creates the tables the first time.
+    private static Connection openDatabase() {
+        DatabaseConnection database = DatabaseConnection.getInstance();
+        database.initSchema();
+        return database.getConnection();
+    }
 
     // Finds a patient, lists their appointments, and returns the chosen appointment id.
     private static int chooseAppointment() {

@@ -72,6 +72,7 @@ public class ReferralController {
         String cleanDetails = (details == null) ? "" : details.trim();
         Referral referral = patient.makeReferral(referrer, requested, specialty,
                 clinicalReason.trim(), priority.trim().toUpperCase(), cleanDetails);
+        patientCatalog.save(patient);
         return referral.getReferralId();
     }
 

@@ -6,13 +6,45 @@ import java.util.List;
 import java.util.Map;
 import model.AvailabilitySlot;
 import model.MedicalProfessional;
+import persistence.MedicalProfessionalMapper;
 
 public class MedicalProfessionalCatalog {
 
     private final Map<Integer, MedicalProfessional> professionals = new LinkedHashMap<>();
+    private final MedicalProfessionalMapper mapper; // null = kept in memory only (nothing is saved)
+
+    public MedicalProfessionalCatalog() {
+        this(null);
+    }
+
+    // Loads everything already saved in the database.
+    public MedicalProfessionalCatalog(MedicalProfessionalMapper mapper) {
+        this.mapper = mapper;
+        if (mapper != null) {
+            for (MedicalProfessional x : mapper.findAll()) {
+                professionals.put(x.getProfessionalId(), x);
+            }
+        }
+    }
 
     public void add(MedicalProfessional professional) {
+        if (mapper != null) {
+            mapper.insert(professional);
+        }
         professionals.put(professional.getProfessionalId(), professional);
+    }
+
+    // Saves the professional and their slots (call after adding availability).
+    public void save(MedicalProfessional professional) {
+        if (mapper != null) {
+            mapper.update(professional);
+        }
+    }
+
+    public void saveAll() {
+        for (MedicalProfessional mp : professionals.values()) {
+            save(mp);
+        }
     }
 
     // Returns null if there is no professional with that id.

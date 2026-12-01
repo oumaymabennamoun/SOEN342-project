@@ -1,8 +1,5 @@
 package catalog;
 
-import java.util.LinkedHashMap;
-import java.time.LocalDateTime;
-import java.util.Map;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.LinkedHashMap;
@@ -16,9 +13,25 @@ import model.AvailabilitySlot;
 import model.MedicalProfessional;
 import model.Patient;
 import model.Referral;
+import persistence.AppointmentMapper;
 public class AppointmentCatalog {
 
     private final Map<Integer, Appointment> appointments = new LinkedHashMap<>();
+    private final AppointmentMapper mapper; // null = kept in memory only (nothing is saved)
+
+    public AppointmentCatalog() {
+        this(null);
+    }
+
+    // Loads everything already saved in the database.
+    public AppointmentCatalog(AppointmentMapper mapper) {
+        this.mapper = mapper;
+        if (mapper != null) {
+            for (Appointment x : mapper.findAll()) {
+                appointments.put(x.getAppointmentId(), x);
+            }
+        }
+    }
 
     // SD_UC01c: creates the appointment, marks the slot unavailable, then stores it.
     public Appointment makeAppointment(Patient patient, MedicalProfessional professional, AvailabilitySlot slot, String reason,Referral referral) {
@@ -76,6 +89,14 @@ public class AppointmentCatalog {
         }
         a.cancel();
         a.getSlot().markAvailable();
+        save(a);
+    }
+
+    // Saves the appointment, its slot status and its consultation (call after every change).
+    public void save(Appointment appointment) {
+        if (mapper != null) {
+            mapper.update(appointment);
+        }
     }
      public List<Appointment> findForExport(ExportCriteria criteria) {
         List<Appointment> result = new ArrayList<>();

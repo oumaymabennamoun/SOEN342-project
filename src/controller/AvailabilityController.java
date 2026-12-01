@@ -28,7 +28,9 @@ public class AvailabilityController {
     }
 
     public int importFrom(String filePath) {
-        return importer.importFrom(filePath, professionalCatalog, specialtyCatalog);
+        int added = importer.importFrom(filePath, professionalCatalog, specialtyCatalog);
+        professionalCatalog.saveAll();
+        return added;
     }
 
     public int exportToCSV(String filePath) {
@@ -66,7 +68,9 @@ public class AvailabilityController {
         if (mp == null) {
             throw new IllegalArgumentException("No professional with id " + professionalId + ".");
         }
-        return mp.makeAvailability(pattern, startDate, endDate, startTime, endTime);
+        int created = mp.makeAvailability(pattern, startDate, endDate, startTime, endTime);
+        professionalCatalog.save(mp);
+        return created;
     }
 
     public List<MedicalProfessional> listProfessionals() {

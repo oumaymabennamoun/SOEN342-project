@@ -82,6 +82,7 @@ public class AppointmentController {
 
         Appointment a = appointmentCatalog.makeAppointment(p, mp, s, reason.trim(), null);
         a.confirm();
+        appointmentCatalog.save(a);
 
         selectedProfessional = null;
         selectedSlot = null;
@@ -100,6 +101,7 @@ public class AppointmentController {
     public void closeAppointment(int appointmentId, String additionalNotes) {
         Appointment a = requireAppointment(appointmentId);
         a.close(additionalNotes);
+        appointmentCatalog.save(a);
     }
 
     // Returns null if there is no appointment with that id.

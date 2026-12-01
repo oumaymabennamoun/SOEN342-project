@@ -44,6 +44,7 @@ public class ConsultationController {
         String notes = (followUp == null) ? "" : followUp.trim();
         Consultation c = appointment.makeConsultation(observations.trim(), diagnosis.trim(), treatments.trim(), notes, professional);
         appointment.getPatient().updateClinicalRecord(c);
+        appointmentCatalog.save(appointment);
         return c.getConsultationId();
     }
 
