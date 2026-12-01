@@ -22,6 +22,7 @@ public final class Terminal {
     private static final AvailabilityController availabilityController = new AvailabilityController(professionalCatalog, specialtyCatalog, new AvailabilityCsvImporter(),new AvailabilityCsvExporter() {
     });
     private static final ReferralController referralController = new ReferralController(patientCatalog, professionalCatalog, specialtyCatalog);
+    private static final CalendarExportController calendarExportController = new CalendarExportController(appointmentCatalog, patientCatalog, professionalCatalog, new ICal4jCalendarGateway());
 
 
     public static void main(String[] args) {
@@ -35,6 +36,7 @@ public final class Terminal {
                     4. Import availability from CSV
                     5. Export availability to CSV
                     6. Create a referral
+                    7. Export Calendar
                     0. Exit
                     Choice:""");
 
@@ -58,13 +60,16 @@ public final class Terminal {
                     break;
                 case "6":
                     createReferral();
-                    break;    
+                    break;
+                case "7":
+                    exportCalendar();
+                    break;        
                 case "0":
                     System.out.println("Goodbye.");
                     input.close();
                     return;
                 default:
-                    System.out.println("Invalid choice. Enter a number from 0 to 5.");
+                    System.out.println("Invalid choice. Enter a number from 0 to 7.");
                     break;
             }
         }
@@ -259,6 +264,29 @@ public final class Terminal {
         }
     }
 
+    private static void exportCalendar() {
+        try {
+            ExportCriteria criteria = requestExportCriteria();
+
+            String path = readLine("Destination file path (.ics): ");
+            if (!path.isEmpty() && Files.isRegularFile(Path.of(path))) {
+                String answer = readLine("'" + path + "' already exists. Overwrite? (y/n): ");
+                if (!answer.equalsIgnoreCase("y")) {
+                    System.out.println("Export cancelled. Nothing was written.");
+                    return;
+                }
+            }
+
+            int count = calendarExportController.exportAppointments(criteria, path);
+            showExportConfirmation(path, count);
+
+        } catch (IllegalArgumentException | IllegalStateException e) {
+            showError(e.getMessage() + " Nothing was exported.");
+        }
+    }
+
+    
+
     
     // ==================== Helper methods ====================
 
@@ -444,4 +472,51 @@ public final class Terminal {
         private static void showReferralConfirmation(int referralId) {
         System.out.println("Referral " + referralId + " created.");
     }
+
+    private static ExportCriteria requestExportCriteria() {
+        String choice = readLine("Export appointments by: 1) professional  2) patient  3) referral type: ");
+        ExportType type;
+        int professionalId = 0;
+        int patientId = 0;
+        String referralType = null;
+
+        switch (choice) {
+            case "1":
+                List<MedicalProfessional> professionals = calendarExportController.listProfessionals();
+                if (professionals.isEmpty()) {
+                    throw new IllegalStateException("There are no professionals yet. Import availability from CSV (option 4) first.");
+                }
+                showProfessionals(professionals);
+                professionalId = readInt("Professional id: ");
+                type = ExportType.PROFESSIONAL;
+                break;
+            case "2":
+                String query = readLine("Search patient by name, phone or RAMQ: ");
+                List<Patient> matches = calendarExportController.findPatients(query);
+                if (matches.isEmpty()) {
+                    throw new IllegalArgumentException("No patient matches '" + query + "'.");
+                }
+                for (Patient p : matches) {
+                    System.out.println("  [" + p.getPatientId() + "] " + p.getFirstName() + " " + p.getLastName() + "  phone " + p.getPhone());
+                }
+                patientId = readInt("Patient id: ");
+                type = ExportType.PATIENT;
+                break;
+            case "3":
+                referralType = readLine("Referral type " + calendarExportController.listReferralTypes() + ": ").toUpperCase();
+                type = ExportType.REFERRAL_TYPE;
+                break;
+            default:
+                throw new IllegalArgumentException("Choose 1, 2 or 3.");
+        }
+
+        LocalDate from = readOptionalDate("From date (YYYY-MM-DD, blank for today): ");
+        return new ExportCriteria(type, professionalId, patientId, referralType, from);
+    }
+
+        private static void showExportConfirmation(String filePath, int count) {
+        System.out.println("Exported " + count + " appointment(s) to " + filePath + ".");
+    }
+
+    
 }

@@ -1,7 +1,12 @@
 import java.util.LinkedHashMap;
 import java.time.LocalDateTime;
 import java.util.Map;
-
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.time.LocalDateTime;
+import java.util.Map;
 public class AppointmentCatalog {
 
     private final Map<Integer, Appointment> appointments = new LinkedHashMap<>();
@@ -50,5 +55,15 @@ public class AppointmentCatalog {
         }
         a.cancel();
         a.getSlot().markAvailable();
+    }
+     public List<Appointment> findForExport(ExportCriteria criteria) {
+        List<Appointment> result = new ArrayList<>();
+        for (Appointment a : appointments.values()) {
+            if (a.getStatus() != AppointmentStatus.CANCELLED && criteria.matches(a)) {
+                result.add(a);
+            }
+        }
+        result.sort(Comparator.comparing(Appointment::getStartTime));
+        return result;
     }
 }

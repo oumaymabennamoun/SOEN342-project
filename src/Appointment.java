@@ -84,6 +84,16 @@ public class Appointment {
         return new ArrayList<>(allocations);
     }
 
+    public CalendarEvent toCalendarEvent(boolean includePatientName) {
+        String professionalName = professional.getTitle() + " " + professional.getFirstName() + " " + professional.getLastName();
+        String summary = "Appointment";
+        if (includePatientName) {
+            summary = "Appointment: " + patient.getFirstName() + " " + patient.getLastName() + " with " + professionalName;
+        }
+        String description = "Appointment " + appointmentId + " (" + professional.getSpecialty().getName() + ")";
+        return new CalendarEvent("appointment-" + appointmentId + "@soen342-clinic", summary, startTime, endTime, null, description);
+    }
+
     public int getAppointmentId() {
         return appointmentId;
     }
