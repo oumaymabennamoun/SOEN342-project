@@ -21,6 +21,7 @@ public final class Terminal {
     private static final SpecialtyCatalog specialtyCatalog = new SpecialtyCatalog();
     private static final AvailabilityController availabilityController = new AvailabilityController(professionalCatalog, specialtyCatalog, new AvailabilityCsvImporter(),new AvailabilityCsvExporter() {
     });
+    private static final ReferralController referralController = new ReferralController(patientCatalog, professionalCatalog, specialtyCatalog);
 
 
     public static void main(String[] args) {
@@ -33,6 +34,7 @@ public final class Terminal {
                     3. Create recurring availability
                     4. Import availability from CSV
                     5. Export availability to CSV
+                    6. Create a referral
                     0. Exit
                     Choice:""");
 
@@ -54,6 +56,9 @@ public final class Terminal {
                 case "5":
                     exportCsv();
                     break;
+                case "6":
+                    createReferral();
+                    break;    
                 case "0":
                     System.out.println("Goodbye.");
                     input.close();
@@ -217,6 +222,40 @@ public final class Terminal {
             }
         } catch (IllegalArgumentException | IllegalStateException e) {
             showError(e.getMessage() + "\nNothing was exported.");
+        }
+    }
+
+      private static void createReferral() {
+        try {
+            List<MedicalProfessional> professionals = appointmentController.listProfessionals();
+            if (professionals.isEmpty()) {
+                showError("There are no professionals yet. Import availability from CSV (option 4) first.");
+                return;
+            }
+
+            showProfessionals(professionals);
+            referralController.setCurrentProfessional(readInt("Referring professional id: "));
+            int patientId = identifyPatient();
+
+            System.out.println("Request a specialty, a specific professional, or both (at least one).");
+            System.out.println("Specialties:");
+            for (Specialty s : referralController.listSpecialties()) {
+                System.out.println("  [" + s.getSpecialtyId() + "] " + s.getName());
+            }
+            Integer specialtyId = readOptionalInt("Requested specialty id (blank for none): ");
+            Integer requestedProfessionalId = readOptionalInt("Requested professional id (blank for none): ");
+            String clinicalReason = readLine("Clinical reason: ");
+            String priority = readLine("Priority " + ReferralController.PRIORITIES + ": ");
+            String details = readLine("Details (optional): ");
+
+            int referralId = referralController.createReferral(patientId,
+                    specialtyId == null ? 0 : specialtyId,
+                    requestedProfessionalId == null ? 0 : requestedProfessionalId,
+                    clinicalReason, priority, details);
+            showReferralConfirmation(referralId);
+
+        } catch (IllegalArgumentException | IllegalStateException e) {
+            showError(e.getMessage() + " No referral was created.");
         }
     }
 
@@ -400,5 +439,9 @@ public final class Terminal {
         } catch (DateTimeParseException e) {
             throw new IllegalArgumentException("'" + text + "' is not a valid time. Use HH:MM (24-hour).");
         }
+    }
+
+        private static void showReferralConfirmation(int referralId) {
+        System.out.println("Referral " + referralId + " created.");
     }
 }
