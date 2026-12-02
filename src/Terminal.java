@@ -1,4 +1,7 @@
 
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.sql.Connection;
 import java.time.DayOfWeek;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
@@ -7,10 +10,8 @@ import java.time.format.DateTimeParseException;
 import java.util.EnumSet;
 import java.util.List;
 import java.util.Scanner;
-import java.nio.file.Files;
-import java.nio.file.Path;
 import java.util.Set;
-import java.sql.Connection;
+
 import calendar.ExportCriteria;
 import calendar.ExportType;
 import calendar.ICal4jCalendarGateway;
@@ -28,6 +29,13 @@ import controller.ReferralController;
 import controller.WaitlistController;
 import csv.AvailabilityCsvExporter;
 import csv.AvailabilityCsvImporter;
+import database.AppointmentMapper;
+import database.DatabaseConnection;
+import database.MedicalProfessionalMapper;
+import database.PatientMapper;
+import database.ResourceMapper;
+import database.SpecialtyMapper;
+import database.WaitlistMapper;
 import model.Appointment;
 import model.AvailabilitySlot;
 import model.MedicalProfessional;
@@ -38,13 +46,6 @@ import model.SearchCriteria;
 import model.Specialty;
 import model.WaitlistEntry;
 import model.WaitlistStatus;
-import database.AppointmentMapper;
-import database.DatabaseConnection;
-import database.MedicalProfessionalMapper;
-import database.PatientMapper;
-import database.ResourceMapper;
-import database.SpecialtyMapper;
-import database.WaitlistMapper;
 
 public final class Terminal {
 
@@ -582,7 +583,7 @@ public final class Terminal {
         String first = readLine("  First name: ");
         String last = readLine("  Last name: ");
         String phone = readLine("  Phone: ");
-        String ramq = readLine("  RAMQ number (optional): ");
+        String ramq = readLine("  RAMQ number (optional, press enter to skip): ");
         int id = appointmentController.registerPatient(first, last, phone, ramq);
         System.out.println("Patient registered with id " + id + ".");
         return id;
