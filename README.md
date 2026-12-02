@@ -8,6 +8,7 @@ Gayane Petrosyan 40311469 (Team Lead)
 - Java 17
 - Maven
 
-## Run
+## Build, run, test
 mvn compile
-mvn exec:java
+mvn exec:java # starts the terminal menu
+mvn test # runs test for OCL 1-6
