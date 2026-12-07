@@ -2,6 +2,7 @@ package controller;
 
 import java.time.LocalDateTime;
 import java.util.List;
+
 import catalog.AppointmentCatalog;
 import catalog.MedicalProfessionalCatalog;
 import catalog.PatientCatalog;
@@ -10,6 +11,7 @@ import model.Appointment;
 import model.AvailabilitySlot;
 import model.MedicalProfessional;
 import model.Patient;
+import model.Referral;
 import model.WaitlistEntry;
 
 public class AppointmentController {
@@ -68,6 +70,11 @@ public class AppointmentController {
     // SD_UC01c: checks availability again, then creates and confirms the appointment.
     // Throws if the slot was booked in the meantime, and nothing is created.
     public int confirmAppointment(int patientId, int professionalId, int slotId, String reason) {
+        return confirmAppointment(patientId, professionalId, slotId, reason, null);
+    }
+
+    // referralId null or 0 = none.
+    public int confirmAppointment(int patientId, int professionalId, int slotId, String reason, Integer referralId) {
         requireReason(reason);
         Patient p = requirePatient(patientId);
         MedicalProfessional mp = requireProfessional(professionalId);
@@ -80,13 +87,36 @@ public class AppointmentController {
             throw new IllegalStateException("Slot " + slotId + " is no longer available.");
         }
 
-        Appointment a = appointmentCatalog.makeAppointment(p, mp, s, reason.trim(), null);
+        Referral referral = resolveReferral(p, mp, referralId);
+
+        Appointment a = appointmentCatalog.makeAppointment(p, mp, s, reason.trim(), referral);
         a.confirm();
         appointmentCatalog.save(a);
 
         selectedProfessional = null;
         selectedSlot = null;
         return a.getAppointmentId();
+    }
+
+    // Returns the patient's referral with that id, or null when none are given.
+    private Referral resolveReferral(Patient p, MedicalProfessional mp, Integer referralId) {
+        if (referralId == null || referralId == 0) {
+            return null;
+        }
+        for (Referral r : p.getReferrals()) {
+            if (r.getReferralId() == referralId) {
+                if (!"ACTIVE".equals(r.getStatus())) {
+                    throw new IllegalStateException("Referral " + referralId + " is not active.");
+                }
+                boolean coversProfessional = r.getRequestedProfessional() != null
+                        && r.getRequestedProfessional().getProfessionalId() == mp.getProfessionalId();
+                if (!coversProfessional && !r.coversSpecialty(mp.getSpecialty())) {
+                    throw new IllegalArgumentException("Referral " + referralId + " does not cover this professional.");
+                }
+                return r;
+            }
+        }
+        throw new IllegalArgumentException("This patient has no referral with id " + referralId + ".");
     }
 
     // Cancels the appointment, frees its slot, and returns the waitlisted
@@ -131,7 +161,7 @@ public class AppointmentController {
         }
 
         String ramq = null;
-        if (ramqNumber != null && ramqNumber != "") {
+        if (ramqNumber != null && !ramqNumber.isBlank()) {
             ramq = ramqNumber.trim().toUpperCase();
             if (!ramq.matches("[A-Z]{4}[0-9]{8}")) {
                 throw new IllegalArgumentException("RAMQ number must be 4 letters followed by 8 digits, e.g. ABCD12345678.");
