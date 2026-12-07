@@ -196,7 +196,8 @@ public final class Terminal {
             }
 
             // SD_UC01c: confirmAppointment (availability is checked again here)
-            int appointmentId = appointmentController.confirmAppointment(patientId, professionalId, slotId, reason);
+            Integer referralId = readOptionalInt("Referral id (blank for none): ");
+            int appointmentId = appointmentController.confirmAppointment(patientId, professionalId, slotId, reason, referralId);
             showAppointmentConfirmation(appointmentController.getAppointment(appointmentId));
 
         } catch (IllegalArgumentException | IllegalStateException e) {
@@ -583,7 +584,7 @@ public final class Terminal {
         String first = readLine("  First name: ");
         String last = readLine("  Last name: ");
         String phone = readLine("  Phone: ");
-        String ramq = readLine("  RAMQ number (optional, press enter to skip): ");
+        String ramq = readLine("  RAMQ number (optional): ");
         int id = appointmentController.registerPatient(first, last, phone, ramq);
         System.out.println("Patient registered with id " + id + ".");
         return id;
@@ -614,7 +615,8 @@ public final class Terminal {
                 + a.getPatient().getFirstName() + " " + a.getPatient().getLastName()
                 + " with " + mp.getTitle() + " " + mp.getFirstName() + " " + mp.getLastName()
                 + " on " + s.getDate() + " " + s.getStartTime() + "-" + s.getEndTime()
-                + " (" + a.getReason() + ")");
+                + " (" + a.getReason() + ")"
+                + (a.getReferral() == null ? "" : " [referral " + a.getReferral().getReferralId() + "]"));
     }
 
     private static void showError(String message) {
