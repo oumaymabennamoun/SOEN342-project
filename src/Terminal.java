@@ -616,7 +616,8 @@ public final class Terminal {
                 + " with " + mp.getTitle() + " " + mp.getFirstName() + " " + mp.getLastName()
                 + " on " + s.getDate() + " " + s.getStartTime() + "-" + s.getEndTime()
                 + " (" + a.getReason() + ")"
-                + (a.getReferral() == null ? "" : " [referral " + a.getReferral().getReferralId() + "]"));
+                                + (a.getReferral() == null ? "" : " [referral " + a.getReferral().getReferralId()
+                        + ": " + a.getReferral().getClinicalReason() + "]"));
     }
 
     private static void showError(String message) {
