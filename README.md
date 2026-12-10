@@ -7,8 +7,11 @@ https://drive.google.com/file/d/1pnPIbxn8oiyvW3bbgvgY9b6ktR8fpDSx/view
 ## Team
 
 - Oumayma Bennamoun (40264352)
-  - Created and updated system sequence diagrams.
+  - Created and updated system sequence diagrams covering different success and failure scenarios for Iteration II and III.
+  - Defined system operations and operation contracts for Iteration I.
   - Designed the export sequence diagram.
+  - Fixed referral-booking associations in the code.
+  - Recorded and prepared the final project demonstration video.
 - Zeynep Ozcan (40309273)
   - Created and updated UML domain, class, and data model diagrams.
   - Updated diagrams and appointment designs to reflect new requirements.
