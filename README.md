@@ -1,5 +1,8 @@
 # SOEN342-project
 
+- **Final artifacts:** `Iteration3/`
+- **Archived artifacts:** `archives/Iteration1/` and `archives/Iteration2/`
+
 ## Demo
 [Iteration 4 Final Demonstration Video](https://drive.google.com/file/d/1pnPIbxn8oiyvW3bbgvgY9b6ktR8fpDSx/view)
 https://drive.google.com/file/d/1pnPIbxn8oiyvW3bbgvgY9b6ktR8fpDSx/view
